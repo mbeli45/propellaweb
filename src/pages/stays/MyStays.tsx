@@ -18,6 +18,7 @@ import {
   displayStatus,
   fetchMyStays,
   fetchStayTerms,
+  guestCancellation,
   nightsBetween,
   stayErrorMessage,
   todayISO,
@@ -82,11 +83,15 @@ export default function MyStays() {
   }, [bookings])
 
   const cancelBody = (b: StayBooking) => {
-    if (b.payment_status !== 'paid') return t('stays.cancelConfirmBody')
-    const amount = formatFcfa(b.deposit_amount)
-    return nightsBetween(todayISO(), b.check_in) >= terms.free_cancel_days
-      ? `${t('stays.cancelConfirmBody')} ${t('stays.deposit.cancelRefund', { amount })}`
-      : `${t('stays.cancelConfirmBody')} ${t('stays.deposit.cancelKeep', { amount, days: terms.free_cancel_days })}`
+    const c = guestCancellation(b, terms)
+    if (!c) return t('stays.cancelConfirmBody')
+    const amount = formatFcfa(c.refund)
+    const money = c.early
+      ? t('stays.deposit.cancelRefund', { amount, fee: formatFcfa(c.fee) })
+      : c.refund > 0
+        ? t('stays.deposit.cancelKeep', { amount, host: formatFcfa(c.host), days: terms.free_cancel_days })
+        : t('stays.deposit.cancelNone', { days: terms.free_cancel_days })
+    return `${t('stays.cancelConfirmBody')} ${money}`
   }
 
   const checkPayment = async (b: StayBooking) => {

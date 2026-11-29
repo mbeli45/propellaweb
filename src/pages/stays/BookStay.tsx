@@ -246,7 +246,7 @@ export default function BookStay() {
               </div>
               <div className="stay-total">{room ? formatFcfa(room.nightly_price * nights) : '—'}</div>
             </div>
-            {quote && quote.deposit > 0 && (
+            {quote && quote.atProperty > 0 && (
               <dl className="stay-breakdown">
                 <div><dt>{t('stays.total')}</dt><dd>{formatFcfa(quote.total)}</dd></div>
                 <div><dt>{t('stays.deposit.afterAccept')}</dt><dd>{formatFcfa(quote.deposit)}</dd></div>
@@ -266,12 +266,10 @@ export default function BookStay() {
               <>
                 <Hint text={t('stays.deposit.bookNote')} />
                 <p className="stay-policy">
-                  {terms.free_cancel_days > 0 ? t('stays.deposit.policy', { days: terms.free_cancel_days }) : t('stays.deposit.policyNone')}
+                  {terms.free_cancel_days > 0 ? t('stays.deposit.policy', { days: terms.free_cancel_days, late: terms.late_refund_bps / 100 }) : t('stays.deposit.policyNone', { late: terms.late_refund_bps / 100 })}
                 </p>
               </>
-            ) : (
-              <Hint text={t('stays.payAtProperty')} />
-            )}
+            ) : null}
             <Hint text={t('stays.instant.beforeBook')} />
           </aside>
         )}

@@ -13,6 +13,7 @@ import {
   awaitingDeposit,
   checkStayPayment,
   fetchAvailability,
+  fetchMyBookingsAt,
   fetchStayBooking,
   fetchStayTerms,
   formatStayRange,
@@ -22,7 +23,7 @@ import {
   stayRef,
   todayISO,
 } from '@/lib/stays'
-import { DayStrip, Stepper, formatFcfa, guestsLabel, nightsLabel, useStayBase } from './StayUI'
+import { DayStrip, StayBookingCard, Stepper, formatFcfa, guestsLabel, nightsLabel, useStayBase } from './StayUI'
 import { DepositDialog } from './DepositDialog'
 
 /** Room types shown before "Show all". */
@@ -88,6 +89,24 @@ export function StayRooms({
   const [open, setOpen] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
   const checkOut = addDays(search.checkIn, search.nights)
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const base = useStayBase()
+  // The guest's own bookings here, so the code is one tap away when they come back.
+  const [mine, setMine] = useState<StayBooking[]>([])
+  useEffect(() => {
+    if (!user?.id || isOwner) {
+      setMine([])
+      return
+    }
+    let active = true
+    fetchMyBookingsAt(propertyId, user.id)
+      .then((list) => active && setMine(list))
+      .catch(() => active && setMine([]))
+    return () => {
+      active = false
+    }
+  }, [propertyId, user?.id, isOwner, reload])
 
   useEffect(() => {
     let active = true
@@ -123,6 +142,23 @@ export function StayRooms({
 
   return (
     <section className="pd-card stay-rooms" id="stay-rooms" aria-labelledby="stay-rooms-title">
+      {/* Hidden while a room card is open: that card shows the booking just made. */}
+      {mine.length > 0 && !open && (
+        <div className="stay-mine">
+          <h3>{t('stays.code.yourBooking')}</h3>
+          {mine.map((b) => (
+            <StayBookingCard
+              key={b.id}
+              booking={b}
+              t={t}
+              locale={locale}
+              perspective="guest"
+              onOpen={() => navigate(`${base}/stays/my?booking=${b.id}`)}
+              actions={[{ key: 'open', label: t('stays.receipt.viewBooking'), tone: 'secondary', onClick: () => navigate(`${base}/stays/my?booking=${b.id}`) }]}
+            />
+          ))}
+        </div>
+      )}
       <h3 id="stay-rooms-title">{t('stays.roomsTitle')}</h3>
 
       {/* The search these prices are for, editable in place. */}
@@ -380,15 +416,17 @@ function RoomBooking({
 
         <div className="stay-confirm-ref">
           <span>{t('stays.receipt.bookingId')}</span>
-          <strong>{stayRef(booking.id)}</strong>
+          <strong>{stayRef(booking)}</strong>
         </div>
+        {booking.booking_code && !held && <p className="stay-policy" style={{ margin: '-6px 0 0', fontSize: 12 }}>{t('stays.code.showHost')}</p>}
 
         <dl className="stay-rooms-book-sum">
           <div className="is-sub"><dt>{t('stays.detail.room')}</dt><dd>{room.name}</dd></div>
           <div className="is-sub"><dt>{t('stays.detail.dates')}</dt><dd>{formatStayRange(booking.check_in, booking.check_out, locale)}</dd></div>
           <div className="is-sub"><dt>{t('stays.receipt.stay')}</dt><dd>{nightsLabel(t, search.nights)} · {guestsLabel(t, booking.guests)}</dd></div>
           <div><dt>{t('stays.receipt.total')}</dt><dd>{formatFcfa(booking.total_amount)}</dd></div>
-          {Number(booking.deposit_amount) > 0 && (
+          {/* Older bookings paid only a deposit; full payments need no extra line. */}
+          {Number(booking.deposit_amount) > 0 && Number(booking.deposit_amount) < Number(booking.total_amount) && (
             <div className="is-sub"><dt>{t('stays.deposit.afterAccept')}</dt><dd>{formatFcfa(booking.deposit_amount)}</dd></div>
           )}
           {booking.guest_note && (
@@ -493,7 +531,7 @@ function RoomBooking({
           <dt>{t('stays.nightsTimesPrice', { nights: search.nights, price: formatFcfa(room.nightly_price) })}</dt>
           <dd>{formatFcfa(quote.total)}</dd>
         </div>
-        {quote.deposit > 0 && (
+        {quote.atProperty > 0 && (
           <>
             <div className="is-sub"><dt>{t('stays.deposit.afterAccept')}</dt><dd>{formatFcfa(quote.deposit)}</dd></div>
             <div className="is-sub"><dt>{t('stays.deposit.atProperty')}</dt><dd>{formatFcfa(quote.atProperty)}</dd></div>
@@ -510,14 +548,14 @@ function RoomBooking({
         </button>
       )}
 
-      <p className="stay-rooms-book-note">
-        <Info size={14} aria-hidden="true" />
-        <span>
-          {quote.deposit > 0
-            ? `${t('stays.deposit.bookNote')} ${terms.free_cancel_days > 0 ? t('stays.deposit.policy', { days: terms.free_cancel_days }) : t('stays.deposit.policyNone')}`
-            : t('stays.payAtProperty')}
-        </span>
-      </p>
+      {quote.deposit > 0 && (
+        <p className="stay-rooms-book-note">
+          <Info size={14} aria-hidden="true" />
+          <span>
+            {`${t('stays.deposit.bookNote')} ${terms.free_cancel_days > 0 ? t('stays.deposit.policy', { days: terms.free_cancel_days, late: terms.late_refund_bps / 100 }) : t('stays.deposit.policyNone', { late: terms.late_refund_bps / 100 })}`}
+          </span>
+        </p>
+      )}
       <p className="stay-rooms-book-note">
         <MessageIcon size={14} aria-hidden="true" />
         <span>{t('stays.instant.beforeBook')}</span>

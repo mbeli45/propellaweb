@@ -73,7 +73,9 @@ export function depositNote(b: StayBooking, perspective: 'guest' | 'host', t: TF
     ? new Date(b.payment_due_at).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : ''
   type Tone = 'warning' | 'success' | 'neutral'
-  const line = (key: string, tone: Tone) => ({ text: t(`stays.deposit.${key}`, { amount, rest, share, time }), tone })
+  // Refund lines show what the guest gets back (older refunds were for everything paid).
+  const refund = formatFcfa(Number(b.refund_amount) || deposit)
+  const line = (key: string, tone: Tone) => ({ text: t(`stays.deposit.${key}`, { amount: key.startsWith('guestRefund') ? refund : amount, rest, share, time }), tone })
   const paidKey = Number(b.total_amount) > deposit ? 'guestPaid' : 'guestPaidFull'
   switch (b.payment_status) {
     case 'due':
@@ -171,7 +173,7 @@ export function StayBookingCard({
           <span className="rsv-info">
             <span className="rsv-pill-row">
               <StayStatusPill booking={booking} t={t} />
-              <span className="rsv-ref">{stayRef(booking.id)}</span>
+              <span className="rsv-ref">{stayRef(booking)}</span>
             </span>
             <span className="rsv-card-title">
               {perspective === 'host' ? booking.guest?.full_name || t('stays.detail.guest') : booking.property?.title || t('stays.title')}
@@ -204,6 +206,17 @@ export function StayBookingCard({
             })}
           </p>
         )}
+        {/* The guest's booking code, once the room is theirs: shown to the host on arrival. */}
+        {perspective === 'guest' && booking.booking_code && ['confirmed', 'staying'].includes(status) && (
+          <div className="stay-code">
+            <div className="stay-code-row">
+              <span>{t('stays.code.label')}</span>
+              <strong>{booking.booking_code}</strong>
+            </div>
+            <p>{booking.checked_in_at ? t('stays.code.arrived') : t('stays.code.showHost')}</p>
+          </div>
+        )}
+        {perspective === 'host' && booking.checked_in_at && <p className="stay-deposit stay-deposit--success">{t('stays.code.hostArrived')}</p>}
         {deposit && <p className={`stay-deposit stay-deposit--${deposit.tone}`}>{deposit.text}</p>}
         {perspective === 'host' && booking.guest?.phone && <p className="stay-note">{booking.guest.phone}</p>}
         {booking.guest_note && <p className="stay-note">“{booking.guest_note}”</p>}

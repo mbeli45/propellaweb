@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BedDouble, CalendarDays, CalendarX2, Check, ChevronLeft, ChevronRight, ImagePlus, ListChecks, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { BedDouble, CalendarDays, CalendarX2, Check, ChevronLeft, ChevronRight, DoorOpen, ImagePlus, ListChecks, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useStorage } from '@/hooks/useStorage'
@@ -17,6 +17,7 @@ import {
   addRooms,
   MAX_ROOM_PHOTOS,
   cancelStayBooking,
+  confirmStayArrival,
   coversNight,
   displayStatus,
   fetchHostBookings,
@@ -59,6 +60,8 @@ export default function ManageStay() {
   const [loaded, setLoaded] = useState(false)
   const [busyCell, setBusyCell] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  // Booking whose arrival the host is confirming with the guest's code.
+  const [arrival, setArrival] = useState<StayBooking | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [detail, setDetail] = useState<StayBooking | null>(null)
@@ -151,10 +154,13 @@ export default function ManageStay() {
       ]
     if (status === 'awaiting_payment' || status === 'confirmed' || status === 'staying')
       return [
+        ...(canConfirmArrival(b)
+          ? [{ key: 'arrive', label: t('stays.code.confirmArrival'), icon: DoorOpen, tone: 'primary' as const, onClick: () => setArrival(b) }]
+          : []),
         ...(b.guest_id
           ? [{ key: 'msg', label: t('stays.messageGuest'), icon: MessageIcon, tone: 'secondary' as const, onClick: () => navigate(`/chat/${b.guest_id}?propertyId=${b.property_id}`) }]
           : []),
-        { key: 'cancel', label: t('stays.cancel'), icon: X, tone: 'danger', onClick: () => respond(b, 'cancel'), busy: busy === `${b.id}:cancel` },
+        ...(b.checked_in_at ? [] : [{ key: 'cancel', label: t('stays.cancel'), icon: X, tone: 'danger' as const, onClick: () => respond(b, 'cancel'), busy: busy === `${b.id}:cancel` }]),
       ]
     return []
   }
@@ -385,6 +391,17 @@ export default function ManageStay() {
       {notice && <p className="stay-success" role="status" style={{ marginBottom: 12 }}>{notice}</p>}
       {!loaded ? null : tab === 'calendar' ? renderCalendar() : tab === 'rooms' ? renderRooms() : renderBookings()}
 
+      {arrival && (
+        <ArrivalDialog
+          booking={arrival}
+          onClose={() => setArrival(null)}
+          onConfirmed={async () => {
+            setArrival(null)
+            setNotice(t('stays.code.confirmed'))
+            await Promise.all([loadBookings(), loadCalendar()])
+          }}
+        />
+      )}
       {detail && (
         <StayDialog
           title={t(`stays.status.${displayStatus(detail)}`)}
@@ -645,6 +662,62 @@ function RoomAdder({
         <input value={labels} onChange={(e) => setLabels(e.target.value)} />
         <span className="stay-field-hint">{t('stays.rooms.roomLabelsHint')}</span>
       </label>
+      {error && <p className="stay-error" role="alert">{error}</p>}
+    </StayDialog>
+  )
+}
+
+/** Paid, not yet arrived, and the check-in day has come. */
+const canConfirmArrival = (b: StayBooking) =>
+  b.kind === 'guest' &&
+  !b.checked_in_at &&
+  b.status === 'confirmed' &&
+  ['paid', 'released', 'not_required'].includes(b.payment_status) &&
+  b.check_in <= todayISO() &&
+  todayISO() < b.check_out
+
+/** The host types the code the guest shows on arrival. */
+function ArrivalDialog({ booking, onClose, onConfirmed }: { booking: StayBooking; onClose: () => void; onConfirmed: () => void }) {
+  const { t } = useLanguage()
+  const [code, setCode] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const ready = code.replace(/[^a-z0-9]/gi, '').length >= 6
+  const save = async () => {
+    if (!ready) return
+    setSaving(true)
+    setError(null)
+    try {
+      await confirmStayArrival(booking.id, code)
+      onConfirmed()
+    } catch (e) {
+      setError(stayErrorMessage(e, t('stays.errors.generic')))
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <StayDialog
+      title={t('stays.code.confirmArrival')}
+      onClose={onClose}
+      closeLabel={t('common.close')}
+      footer={<CardButton label={t('stays.code.confirmArrival')} icon={DoorOpen} tone="primary" onClick={save} busy={saving} disabled={!ready} />}
+    >
+      <form onSubmit={(e) => { e.preventDefault(); save() }}>
+        <label className="rsv-field">
+          {t('stays.code.enter', { name: booking.guest?.full_name || t('stays.detail.guest') })}
+          <input
+            className="stay-code-input"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            maxLength={8}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+          />
+          <span className="stay-field-hint">{t('stays.code.enterHint')}</span>
+        </label>
+      </form>
       {error && <p className="stay-error" role="alert">{error}</p>}
     </StayDialog>
   )

@@ -51,6 +51,10 @@
 .stay-facts dt { display: inline-flex; color: var(--rsv-faint); }
 .stay-facts dd { margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stay-facts strong { color: var(--rsv-ink); }
+.stay-code { padding: 12px; border-radius: 12px; border: 1px dashed var(--rsv-line, #d4d4d8); background: var(--rsv-ground); display: grid; gap: 4px; }
+.stay-code-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--rsv-ink-2); }
+.stay-code-row strong { font-size: 20px; font-weight: 800; letter-spacing: 3px; color: var(--rsv-ink); user-select: all; }
+.stay-code p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--rsv-ink-2); }
 .stay-reply-by { margin: 0; font-size: 12px; font-weight: 700; color: var(--rsv-warning-ink); }
 .stay-note { margin: 0; font-size: 13px; color: var(--rsv-muted); font-style: italic; overflow-wrap: anywhere; }
 
@@ -368,3 +372,5 @@
 .stay-confirm-remind span { font-size: 13px; line-height: 1.45; color: var(--rsv-ink-2, #374151); }
 .stay-confirm-remind button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--rsv-primary, #004aad); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .stay-confirm-remind button:focus-visible { outline: 3px solid var(--color-primary-400, #3387ff); outline-offset: 2px; }
+.stay-code-input { font-size: 22px !important; font-weight: 700; letter-spacing: 4px; text-align: center; text-transform: uppercase; }
+.stay-mine { display: grid; gap: 10px; margin-bottom: 16px; }

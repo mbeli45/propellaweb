@@ -67,6 +67,12 @@ export interface StayBooking {
   commission_amount: number;
   payment_status: StayPaymentStatus;
   payment_due_at: string | null;
+  /** Six-character code the guest shows the host on arrival (made by the database). */
+  booking_code?: string | null;
+  /** When the host confirmed the guest's arrival with the code. */
+  checked_in_at?: string | null;
+  /** What the guest gets back after a cancellation (sent by an admin). */
+  refund_amount?: number;
   property?: { id: string; title: string; location: string; town: string | null; images: string[] | null; owner_id: string; check_in_time: string | null; check_out_time: string | null } | null;
   room_type?: { name: string } | null;
   room?: { label: string } | null;
@@ -139,7 +145,9 @@ export const displayStatus = (b: StayBooking): StayDisplayStatus => {
   return 'confirmed';
 };
 
-export const stayRef = (id: string) => `#${String(id).slice(0, 8).toUpperCase()}`;
+/** The booking code the guest and host both see (older bookings fall back to the id). */
+export const stayRef = (b: Pick<StayBooking, 'id'> & { booking_code?: string | null }) =>
+  b.booking_code || `#${String(b.id).slice(0, 8).toUpperCase()}`;
 
 /** Supabase errors from the stay functions carry a readable message. */
 export const stayErrorMessage = (error: unknown, fallback: string) => {
@@ -152,31 +160,51 @@ export const stayErrorMessage = (error: unknown, fallback: string) => {
 };
 
 // ---------------------------------------------------------------------------
-// Deposit terms. Mirrors public.stay_quote in the database.
+// Payment terms. Mirrors public.stay_booking_terms in the database.
 // ---------------------------------------------------------------------------
 export interface StayTerms {
   payments_enabled: boolean;
   commission_bps: number;
   free_cancel_days: number;
+  /** Share of the room price (total minus commission) refunded on a late guest cancellation. */
+  late_refund_bps: number;
 }
-export const NO_DEPOSIT_TERMS: StayTerms = { payments_enabled: false, commission_bps: 0, free_cancel_days: 0 };
+export const NO_DEPOSIT_TERMS: StayTerms = { payments_enabled: false, commission_bps: 0, free_cancel_days: 0, late_refund_bps: 0 };
 
 export async function fetchStayTerms(): Promise<StayTerms> {
-  const { data, error } = await stayDb.from('stay_settings').select('payments_enabled,commission_bps,free_cancel_days').maybeSingle();
+  const { data, error } = await stayDb.from('stay_settings').select('payments_enabled,commission_bps,free_cancel_days,late_refund_bps').maybeSingle();
   if (error || !data) return NO_DEPOSIT_TERMS;
   return data as StayTerms;
 }
 
-/** Deposit = first night, at least Propella's commission, at most the whole stay. */
+/**
+ * What the guest pays. Mirrors public.stay_booking_terms: the whole stay is paid
+ * in the app before the room is booked (`deposit` is that amount; nothing is
+ * left to pay at the property). Propella's commission comes out of it.
+ */
 export function stayQuote(terms: StayTerms, nightlyPrice: number, nights: number) {
   const total = nightlyPrice * nights;
-  if (!terms.payments_enabled || total <= 0) return { total, deposit: 0, commission: 0, atProperty: total };
+  if (total <= 0) return { total, deposit: 0, commission: 0, atProperty: 0 };
   const commission = Math.round((total * terms.commission_bps) / 10000);
-  const deposit = Math.min(total, Math.max(nightlyPrice, commission));
-  return { total, deposit, commission, atProperty: total - deposit };
+  return { total, deposit: total, commission, atProperty: 0 };
 }
 
-/** Amount the host receives from the deposit (the rest is paid to them at the property). */
+/**
+ * What a guest cancelling now gets back. Mirrors public.cancel_stay_booking:
+ * Propella's commission is never refunded; before the free-cancellation
+ * deadline the rest comes back, after it only late_refund_bps of it does and
+ * the host keeps the remainder. Null when nothing has been paid.
+ */
+export function guestCancellation(b: Pick<StayBooking, 'payment_status' | 'deposit_amount' | 'commission_amount' | 'check_in'>, terms: StayTerms) {
+  if (b.payment_status !== 'paid') return null;
+  const fee = Number(b.commission_amount || 0);
+  const net = Math.max(0, Number(b.deposit_amount || 0) - fee);
+  const early = nightsBetween(todayISO(), b.check_in) >= terms.free_cancel_days;
+  const refund = early ? net : Math.round((net * terms.late_refund_bps) / 10000);
+  return { early, refund, fee, host: net - refund };
+}
+
+/** Amount the host receives from the guest's payment, on the check-in day. */
 export const hostDepositShare = (b: Pick<StayBooking, 'deposit_amount' | 'commission_amount'>) =>
   Math.max(0, Number(b.deposit_amount || 0) - Number(b.commission_amount || 0));
 
@@ -276,6 +304,25 @@ export async function fetchMyStays(userId: string) {
   return (data || []) as StayBooking[];
 }
 
+/**
+ * The guest's bookings at one stay that are still ahead or under way (not
+ * cancelled, not lapsed), soonest first: the stay page shows them with the code.
+ */
+export async function fetchMyBookingsAt(propertyId: string, userId: string) {
+  const { data, error } = await stayDb
+    .from('stay_bookings')
+    .select(BOOKING_SELECT)
+    .eq('property_id', propertyId)
+    .eq('guest_id', userId)
+    .eq('kind', 'guest')
+    .in('status', ['pending', 'confirmed'])
+    .gt('check_out', todayISO())
+    .order('check_in', { ascending: true })
+    .limit(5);
+  if (error) throw error;
+  return ((data || []) as StayBooking[]).filter((b) => !['expired', 'cancelled'].includes(displayStatus(b)));
+}
+
 export async function fetchHostStayProperties(ownerId: string) {
   const { data, error } = await supabase
     .from('properties')
@@ -367,6 +414,12 @@ export async function requestStayBooking(input: { roomTypeId: string; checkIn: s
 
 export async function respondStayBooking(bookingId: string, decision: 'confirm' | 'decline', note = '') {
   const { error } = await stayDb.rpc('respond_stay_booking', { p_booking: bookingId, p_decision: decision, p_note: note });
+  if (error) throw error;
+}
+
+/** Host: confirm the guest has arrived by entering the code they show. */
+export async function confirmStayArrival(bookingId: string, code: string) {
+  const { error } = await stayDb.rpc('confirm_stay_arrival', { p_booking: bookingId, p_code: code });
   if (error) throw error;
 }
 
