@@ -21,14 +21,14 @@ import {
   CalendarClock,
   Navigation,
   Phone,
-  MessageCircle,
 } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useThemeMode } from '@/contexts/ThemeContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { getColors } from '@/constants/Colors'
 import { useProperty, useSimilarProperties } from '@/hooks/useProperties'
-import { StayRooms, readStaySearch, type StaySearch } from '@/components/stays/StayRooms'
-import { amenityIcon } from '@/components/stays/StayUI'
+import { StayRooms, readStaySearch, type StayBar, type StaySearch } from '@/components/stays/StayRooms'
+import { amenityIcon, formatFcfa, nightsLabel, useStayBase } from '@/components/stays/StayUI'
 import { useGeocoding } from '@/hooks/useGeocoding'
 import MapView from '@/components/MapView'
 import { useSavedProperty } from '@/hooks/useSavedProperties'
@@ -102,8 +102,10 @@ export default function PropertyDetail() {
   const { properties: similarProperties } = useSimilarProperties(
     id || '',
     property?.category || 'standard',
-    property?.type || 'rent',
-    3
+    // No fallback type: asking before the listing loads fetched rentals for a stay.
+    property?.type,
+    3,
+    property?.town || undefined
   )
 
   const { isSaved, loading: savingProperty, toggleSaved } = useSavedProperty(user?.id, id)
@@ -393,6 +395,8 @@ export default function PropertyDetail() {
     return str ? `?${str}` : ''
   })()
   const staySearch = readStaySearch(searchParams)
+  const [stayBar, setStayBar] = useState<StayBar>({ kind: 'browse', fromPrice: null })
+  const stayBase = useStayBase()
   // Changing dates in the Rooms section updates the URL, so back/forward and
   // the booking page keep the same search.
   const setStaySearch = (next: StaySearch) =>
@@ -875,6 +879,16 @@ export default function PropertyDetail() {
         boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)',
         zIndex: 100
       }}>
+        {property.type === 'stay' && !isOwner && stayBar.kind !== 'booked' && (
+          <div className="pd-bottom-summary">
+            <span>{stayBar.kind === 'book' ? `${stayBar.roomName} · ${nightsLabel(t, stayBar.nights)}` : t('stays.bar.from')}</span>
+            <strong>
+              {stayBar.kind === 'book'
+                ? formatFcfa(stayBar.total)
+                : formatFcfa(stayBar.fromPrice ?? property.price)}
+            </strong>
+          </div>
+        )}
         {!isOwner && !hasActiveBooking && property.type !== 'stay' && (
           <div className="pd-bottom-summary">
             <span>{t('propertyDetails.visitFee')}</span>
@@ -914,7 +928,14 @@ export default function PropertyDetail() {
         </button>
         {property.type === 'stay' ? (
           <button
-            onClick={() => (isOwner ? navigate(`/agent/stays/manage/${property.id}`) : scrollToRooms())}
+            onClick={() => {
+              if (isOwner) navigate(`/agent/stays/manage/${property.id}`)
+              else if (stayBar.kind === 'book') stayBar.submit()
+              else if (stayBar.kind === 'booked') navigate(`${stayBase}/stays/my?booking=${stayBar.bookingId}`)
+              else scrollToRooms()
+            }}
+            disabled={!isOwner && stayBar.kind === 'book' && stayBar.submitting}
+            aria-busy={!isOwner && stayBar.kind === 'book' && stayBar.submitting}
             style={{
               flex: 1,
               padding: '16px',
@@ -927,12 +948,21 @@ export default function PropertyDetail() {
               cursor: 'pointer',
             }}
           >
-            {isOwner ? t('stays.manageAvailability') : t('stays.seeRooms')}
+            {isOwner
+              ? t('stays.manageAvailability')
+              : stayBar.kind === 'book'
+                ? stayBar.label
+                : stayBar.kind === 'booked'
+                  ? t('stays.receipt.viewBooking')
+                  : t('stays.chooseRoom')}
           </button>
         ) : !isOwner && (
-          // Rent and sale: the guest messages the agent and they agree a visit time in the chat.
+          // Rent and sale: book (and pay for) a site visit first; once booked, the
+          // agent can be messaged to agree the visit time.
           <button
-            onClick={() => navigate(user ? `/chat/${property.owner_id}?propertyId=${property.id}` : '/auth/login')}
+            onClick={() => (hasActiveBooking ? navigate(`/chat/${property.owner_id}?propertyId=${property.id}`) : handleReserve())}
+            disabled={!hasActiveBooking && reservationLoading}
+            aria-busy={!hasActiveBooking && reservationLoading}
             style={{
               flex: 1,
               padding: '16px',
@@ -956,8 +986,8 @@ export default function PropertyDetail() {
               e.currentTarget.style.backgroundColor = Colors.primary[600]
             }}
           >
-            <MessageCircle size={18} aria-hidden="true" />
-            {hasActiveBooking ? t('propertyDetails.messageAgent') : t('propertyDetails.messageToVisit')}
+            {hasActiveBooking && <MessageIcon size={18} aria-hidden="true" />}
+            {hasActiveBooking ? t('propertyDetails.messageAgent') : t('propertyDetails.bookSiteVisit')}
           </button>
         )}
       </div>
@@ -1000,6 +1030,7 @@ export default function PropertyDetail() {
             onSearchChange={setStaySearch}
             onMessageHost={() => navigate(`/chat/${property.owner_id}?propertyId=${property.id}`)}
             isOwner={isOwner}
+            onBarChange={setStayBar}
             directions={
               mapCoordinate
                 ? `${mapCoordinate[1]},${mapCoordinate[0]}`
@@ -1082,7 +1113,7 @@ export default function PropertyDetail() {
                     className="pd-btn pd-btn-primary"
                     onClick={() => navigate(`/chat/${property.owner_id}?propertyId=${property.id}`)}
                   >
-                    <MessageCircle size={16} aria-hidden="true" />
+                    <MessageIcon size={16} aria-hidden="true" />
                     {property.type === 'stay' ? t('stays.messageHost') : t('propertyDetails.messageAgent')}
                   </button>
                 </div>
@@ -1163,7 +1194,7 @@ export default function PropertyDetail() {
               color: Colors.neutral[900],
               marginBottom: '16px'
             }}>
-              {t('property.similarProperties')}
+              {property.type === 'stay' ? t('stays.similarStays') : t('property.similarProperties')}
             </h3>
 
             {/* Scroll Left Button - Desktop Only */}
@@ -1209,7 +1240,14 @@ export default function PropertyDetail() {
 
             <div id="similar-properties-scroll-container" className="property-grid horizontal-scroll">
               {similarProperties.map((prop) => (
-                <PropertyCard key={prop.id} property={prop} />
+                <PropertyCard
+                  key={prop.id}
+                  property={prop}
+                  // Keep the guest's dates and party size when hopping between stays.
+                  onClick={property.type === 'stay'
+                    ? () => navigate(`/property/${prop.id}?checkIn=${staySearch.checkIn}&nights=${staySearch.nights}&guests=${staySearch.guests}`)
+                    : undefined}
+                />
               ))}
             </div>
 

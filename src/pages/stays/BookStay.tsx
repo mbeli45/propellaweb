@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BedDouble, Check, Clock, MessageCircle } from 'lucide-react'
+import { BedDouble, Check, Clock } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { supabase } from '@/lib/supabase'
@@ -178,7 +179,7 @@ export default function BookStay() {
                 title={t('stays.noRoomsYet')}
                 action={
                   property && !isOwner
-                    ? { label: t('stays.messageHost'), icon: MessageCircle, onClick: () => navigate(`/chat/${property.owner_id}?propertyId=${property.id}`) }
+                    ? { label: t('stays.messageHost'), icon: MessageIcon, onClick: () => navigate(`/chat/${property.owner_id}?propertyId=${property.id}`) }
                     : undefined
                 }
               />

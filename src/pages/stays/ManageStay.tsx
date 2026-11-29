@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BedDouble, CalendarDays, CalendarX2, Check, ChevronLeft, ChevronRight, ImagePlus, ListChecks, Loader2, MessageCircle, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { BedDouble, CalendarDays, CalendarX2, Check, ChevronLeft, ChevronRight, ImagePlus, ListChecks, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useStorage } from '@/hooks/useStorage'
 import { supabase } from '@/lib/supabase'
@@ -151,7 +152,7 @@ export default function ManageStay() {
     if (status === 'awaiting_payment' || status === 'confirmed' || status === 'staying')
       return [
         ...(b.guest_id
-          ? [{ key: 'msg', label: t('stays.messageGuest'), icon: MessageCircle, tone: 'secondary' as const, onClick: () => navigate(`/chat/${b.guest_id}?propertyId=${b.property_id}`) }]
+          ? [{ key: 'msg', label: t('stays.messageGuest'), icon: MessageIcon, tone: 'secondary' as const, onClick: () => navigate(`/chat/${b.guest_id}?propertyId=${b.property_id}`) }]
           : []),
         { key: 'cancel', label: t('stays.cancel'), icon: X, tone: 'danger', onClick: () => respond(b, 'cancel'), busy: busy === `${b.id}:cancel` },
       ]

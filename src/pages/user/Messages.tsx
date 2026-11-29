@@ -1,7 +1,8 @@
 import { isListerRole } from '@/lib/identity'
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { BadgeCheck, Check, CheckCheck, Image as ImageIcon, MessageCircle, Mic, Paperclip, Search, X } from 'lucide-react'
+import { BadgeCheck, Check, CheckCheck, Image as ImageIcon, Mic, Paperclip, Search, X } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
@@ -245,7 +246,7 @@ export default function UserMessages() {
             ) : (
               <div className="chats-empty">
                 <span className="chats-empty-icon" aria-hidden="true">
-                  <MessageCircle size={40} strokeWidth={1.5} />
+                  <MessageIcon size={40} strokeWidth={1.5} />
                 </span>
                 <h2>{t('messages.noConversations')}</h2>
                 <p>{audience === 'agent' ? t('messages.startChattingWithClients') : t('messages.startChattingWithAgents')}</p>
@@ -331,7 +332,7 @@ export default function UserMessages() {
           <div className="chats-pane-empty">
             <div className="chats-empty">
               <span className="chats-empty-icon" aria-hidden="true">
-                <MessageCircle size={40} strokeWidth={1.5} />
+                <MessageIcon size={40} strokeWidth={1.5} />
               </span>
               <h2>{t('messages.selectConversation')}</h2>
               <p>{t('messages.selectConversationHint')}</p>

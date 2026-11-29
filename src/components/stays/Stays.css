@@ -228,6 +228,10 @@
 .stay-rooms-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; text-align: right; }
 .stay-rooms-select { margin-top: 6px; min-height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--rsv-primary, #004aad); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .stay-rooms-select:disabled { background: var(--rsv-line, #e5e7eb); color: var(--rsv-faint, #6b7280); cursor: not-allowed; }
+/* Picking a room is a step, so it is outlined; the bottom bar holds the booking action. */
+.stay-rooms-select.is-pick { border: 1.5px solid var(--rsv-primary, #004aad); background: #fff; color: var(--rsv-primary, #004aad); }
+.stay-rooms-select.is-pick:hover:not(:disabled) { background: var(--color-primary-50, #eef4ff); }
+.stay-rooms-select.is-pick:disabled { border-color: var(--rsv-line, #e5e7eb); background: var(--rsv-line, #e5e7eb); }
 .stay-rooms-select:focus-visible, .stay-rooms-change:focus-visible { outline: 3px solid var(--color-primary-400, #3387ff); outline-offset: 2px; }
 @media (max-width: 560px) {
   /* .stay-rooms-body phone layout lives after its base rule, below */

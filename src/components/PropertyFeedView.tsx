@@ -7,7 +7,8 @@ import { getColors } from '@/constants/Colors'
 import { PropertyData } from './PropertyCard'
 import { formatPrice, calculateRentPrices } from '@/utils/shareUtils'
 import { isVideoUrl, separateMedia } from '@/utils/videoUtils'
-import { MapPin, BedDouble, Bath, Share2, Eye, ChevronUp, ChevronDown, LayoutGrid, Search, Heart, Play, Bookmark, CalendarCheck, MessageCircle, ShieldCheck } from 'lucide-react'
+import { MapPin, BedDouble, Bath, Share2, Eye, ChevronUp, ChevronDown, LayoutGrid, Search, Heart, Play, Bookmark, CalendarCheck, ShieldCheck } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/hooks/useAuth'
 import { useSavedProperty } from '@/hooks/useSavedProperties'
 import { useShare } from '@/hooks/useShare'
@@ -965,7 +966,7 @@ export default function PropertyFeedView({
                       }}
                     >
                       {isReservedByViewer(property, user?.id) ? (
-                        <MessageCircle size={16} color="#fff" />
+                        <MessageIcon size={16} color="#fff" />
                       ) : (
                         <CalendarCheck size={16} color="#fff" />
                       )}

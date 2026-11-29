@@ -18,7 +18,30 @@ import {
   stayRef,
 } from '@/lib/stays'
 import './Stays.css'
-import { AirVent, Car, ChefHat, CheckCircle2, Coffee, ShieldCheck, Shirt, ShowerHead, Tv, UtensilsCrossed, Waves, Wifi, Zap } from 'lucide-react'
+import { CheckCircle2, Coffee, ParkingSquare, ShieldCheck, ShowerHead, Snowflake, Tv, Utensils, Wifi, Zap, createLucideIcon } from 'lucide-react'
+
+// Lucide icons newer than this project's lucide-react (0.294). Same drawings as
+// the mobile app's lucide-react-native, so both show identical amenity icons.
+const WavesLadder = createLucideIcon('WavesLadder', [
+  ['path', { d: 'M19 5a2 2 0 0 0-2 2v11', key: 's41o68' }],
+  ['path', { d: 'M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1', key: 'rd2r6e' }],
+  ['path', { d: 'M7 13h10', key: '1rwob1' }],
+  ['path', { d: 'M7 9h10', key: '12czzb' }],
+  ['path', { d: 'M9 5a2 2 0 0 0-2 2v11', key: 'x0q4gh' }],
+])
+const WashingMachine = createLucideIcon('WashingMachine', [
+  ['path', { d: 'M3 6h3', key: '155dbl' }],
+  ['path', { d: 'M17 6h.01', key: 'e2y6kg' }],
+  ['rect', { width: '18', height: '20', x: '3', y: '2', rx: '2', key: 'od3kk9' }],
+  ['circle', { cx: '12', cy: '13', r: '5', key: 'nlbqau' }],
+  ['path', { d: 'M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5', key: '17lach' }],
+])
+const CookingPot = createLucideIcon('CookingPot', [
+  ['path', { d: 'M2 12h20', key: '9i4pu4' }],
+  ['path', { d: 'M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8', key: 'u0tga0' }],
+  ['path', { d: 'm4 8 16-4', key: '16g0ng' }],
+  ['path', { d: 'm8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8', key: '12cejc' }],
+])
 
 export const formatFcfa = (amount: number | null | undefined) =>
   `${Math.round(Number(amount || 0)).toLocaleString('fr-FR').replace(/ | /g, ' ')} FCFA`
@@ -251,16 +274,16 @@ export function StayDialog({
 /** An icon per stay amenity key; free-text amenities on older listings get a check. */
 export const AMENITY_ICONS: Record<string, typeof Wifi> = {
   wifi: Wifi,
-  parking: Car,
-  air_conditioning: AirVent,
+  parking: ParkingSquare,
+  air_conditioning: Snowflake,
   hot_water: ShowerHead,
   breakfast: Coffee,
-  restaurant: UtensilsCrossed,
-  pool: Waves,
+  restaurant: Utensils,
+  pool: WavesLadder,
   backup_power: Zap,
   tv: Tv,
   security: ShieldCheck,
-  laundry: Shirt,
-  kitchen: ChefHat,
+  laundry: WashingMachine,
+  kitchen: CookingPot,
 }
 export const amenityIcon = (key: string) => AMENITY_ICONS[key] || CheckCircle2

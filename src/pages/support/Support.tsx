@@ -3,7 +3,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useThemeMode } from '@/contexts/ThemeContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { getColors } from '@/constants/Colors'
-import { ChevronLeft, Mail, MessageCircle, Phone, ExternalLink, ChevronRight } from 'lucide-react'
+import { ChevronLeft, Mail, Phone, ExternalLink, ChevronRight } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import SEO from '@/components/SEO'
 
 const SUPPORT_EMAIL = 'Propellacm@gmail.com'
@@ -47,7 +48,7 @@ export default function Support() {
       href: `tel:${SUPPORT_PHONE_TEL}`,
     },
     {
-      icon: <MessageCircle size={22} />,
+      icon: <MessageIcon size={22} />,
       title: t('supportPage.whatsappTitle'),
       description: t('supportPage.whatsappDescription'),
       href: WHATSAPP_URL,

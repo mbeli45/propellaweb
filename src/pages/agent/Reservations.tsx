@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarClock, Eye, HeartHandshake as Handshake, History, Home as HomeIcon, MapPin, MessageCircle, Navigation } from 'lucide-react'
+import { CalendarClock, Eye, HeartHandshake as Handshake, History, Home as HomeIcon, MapPin, Navigation } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useAgentPropertyReservations } from '@/hooks/useReservations'
@@ -120,7 +121,7 @@ export default function AgentReservations() {
       actions.push({
         key: 'message',
         label: t('agentReservations.messageVisitor'),
-        icon: MessageCircle,
+        icon: MessageIcon,
         tone: variant === 'hero' ? 'primary' : 'secondary',
         onClick: () => navigate(`/agent/messages/${reservation.user_id}`),
       })

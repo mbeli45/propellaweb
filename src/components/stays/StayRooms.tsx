@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BedDouble, CalendarDays, CheckCircle2, Clock, Info, Loader2, MessageCircle, Navigation, RefreshCw, Smartphone, Users, X } from 'lucide-react'
+import { BedDouble, CalendarDays, CheckCircle2, Clock, Info, Loader2, Navigation, RefreshCw, Smartphone, Users, X } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import {
@@ -44,6 +45,16 @@ export function readStaySearch(params: URLSearchParams): StaySearch {
 }
 
 /**
+ * What the stay page's bottom bar shows. The bar is the one place the guest
+ * books from: "Choose a room" until a room is open, then that room's total and
+ * "Book now", then "View booking" once it is made.
+ */
+export type StayBar =
+  | { kind: 'browse'; fromPrice: number | null }
+  | { kind: 'book'; roomName: string; nights: number; total: number; label: string; submitting: boolean; submit: () => void }
+  | { kind: 'booked'; bookingId: string }
+
+/**
  * The stay page's Rooms section: each room type with its price and what's free
  * for the guest's dates. Select opens booking right inside that card (note,
  * total, deposit and the request button) without leaving the page.
@@ -55,6 +66,7 @@ export function StayRooms({
   onMessageHost,
   isOwner,
   directions,
+  onBarChange,
 }: {
   propertyId: string
   search: StaySearch
@@ -63,6 +75,8 @@ export function StayRooms({
   isOwner: boolean
   /** Where "Get directions" points: "lat,lng" or an address. */
   directions?: string
+  /** When given, the booking action moves to the page's bottom bar (see StayBar). */
+  onBarChange?: (bar: StayBar) => void
 }) {
   const { t, currentLanguage } = useLanguage()
   const locale = currentLanguage === 'fr' ? 'fr-FR' : 'en-GB'
@@ -100,6 +114,12 @@ export function StayRooms({
   // The open card stays in the list even when it sits past the preview.
   const visible = showAll ? ordered : ordered.filter((r, i) => i < PREVIEW || r.room_type_id === open)
   const set = (patch: Partial<StaySearch>) => onSearchChange({ ...search, ...patch })
+  // Cheapest room that fits these dates and this party (any room if none fits).
+  const priced = (rooms || []).filter(fits)
+  const fromPrice = rooms && rooms.length ? Math.min(...(priced.length ? priced : rooms).map((r) => r.nightly_price)) : null
+  useEffect(() => {
+    if (onBarChange && !open) onBarChange({ kind: 'browse', fromPrice })
+  }, [onBarChange, open, fromPrice])
 
   return (
     <section className="pd-card stay-rooms" id="stay-rooms" aria-labelledby="stay-rooms-title">
@@ -142,7 +162,7 @@ export function StayRooms({
           <p>{t('stays.noRoomsYet')}</p>
           {onMessageHost && !isOwner && (
             <button type="button" className="stay-rooms-change" onClick={onMessageHost}>
-              <MessageCircle size={15} aria-hidden="true" /> {t('stays.messageHost')}
+              <MessageIcon size={15} aria-hidden="true" /> {t('stays.messageHost')}
             </button>
           )}
         </div>
@@ -182,7 +202,7 @@ export function StayRooms({
                   {!isOwner && open !== r.room_type_id && (
                     <button
                       type="button"
-                      className="stay-rooms-select"
+                      className="stay-rooms-select is-pick"
                       onClick={() => setOpen(r.room_type_id)}
                       disabled={blocked}
                       aria-expanded={false}
@@ -203,6 +223,7 @@ export function StayRooms({
                     onMessageHost={isOwner ? undefined : onMessageHost}
                     onClose={() => setOpen(null)}
                     onStale={() => setReload((n) => n + 1)}
+                    onBarChange={onBarChange}
                   />
                 )}
               </li>
@@ -233,6 +254,7 @@ function RoomBooking({
   onMessageHost,
   onClose,
   onStale,
+  onBarChange,
 }: {
   room: RoomAvailability
   search: StaySearch
@@ -242,6 +264,7 @@ function RoomBooking({
   onMessageHost?: () => void
   onClose: () => void
   onStale: () => void
+  onBarChange?: (bar: StayBar) => void
 }) {
   const { t } = useLanguage()
   const { user } = useAuth()
@@ -290,6 +313,17 @@ function RoomBooking({
       setSubmitting(false)
     }
   }
+
+  const label = !user ? t('stays.signInToBook') : quote.deposit > 0 ? t('stays.instant.bookAndPay') : t('stays.instant.bookNow')
+  // The bottom bar calls the latest submit (it reads the note typed here).
+  const submitRef = useRef(submit)
+  submitRef.current = submit
+  const submitFromBar = useCallback(() => submitRef.current(), [])
+  useEffect(() => {
+    if (!onBarChange) return
+    if (booking) onBarChange({ kind: 'booked', bookingId: booking.id })
+    else onBarChange({ kind: 'book', roomName: room.name, nights: search.nights, total: quote.total, label, submitting, submit: submitFromBar })
+  }, [onBarChange, booking?.id, room.name, search.nights, quote.total, label, submitting, submitFromBar])
 
   const checkPayment = async () => {
     if (!booking) return
@@ -382,7 +416,7 @@ function RoomBooking({
         {/* Free on the calendar is not a promise the host has seen it: ask them to confirm. */}
         {!request && onMessageHost && (
           <div className="stay-confirm-remind">
-            <MessageCircle size={18} aria-hidden="true" />
+            <MessageIcon size={18} aria-hidden="true" />
             <div>
               <strong>{t('stays.instant.confirmTitle')}</strong>
               <span>{t('stays.instant.confirmBody')}</span>
@@ -392,13 +426,16 @@ function RoomBooking({
         )}
 
         <div className="stay-confirm-actions">
-          <button
-            type="button"
-            className={held ? 'stay-confirm-directions' : 'stay-rooms-select'}
-            onClick={() => navigate(`${base}/stays/my?booking=${booking.id}`)}
-          >
-            {t('stays.receipt.viewBooking')}
-          </button>
+          {/* With the bottom bar in use, "View booking" lives there. */}
+          {!onBarChange && (
+            <button
+              type="button"
+              className={held ? 'stay-confirm-directions' : 'stay-rooms-select'}
+              onClick={() => navigate(`${base}/stays/my?booking=${booking.id}`)}
+            >
+              {t('stays.receipt.viewBooking')}
+            </button>
+          )}
           {directions && (
             <a
               className="stay-confirm-directions"
@@ -466,10 +503,12 @@ function RoomBooking({
 
       {error && <p className="stay-error" role="alert">{error}</p>}
 
-      <button type="button" className="stay-rooms-select stay-rooms-book-go" onClick={submit} disabled={submitting} aria-busy={submitting}>
-        {submitting && <Loader2 size={16} className="stay-rooms-spin" aria-hidden="true" />}
-        {!user ? t('stays.signInToBook') : quote.deposit > 0 ? t('stays.instant.bookAndPay') : t('stays.instant.bookNow')}
-      </button>
+      {!onBarChange && (
+        <button type="button" className="stay-rooms-select stay-rooms-book-go" onClick={submit} disabled={submitting} aria-busy={submitting}>
+          {submitting && <Loader2 size={16} className="stay-rooms-spin" aria-hidden="true" />}
+          {label}
+        </button>
+      )}
 
       <p className="stay-rooms-book-note">
         <Info size={14} aria-hidden="true" />
@@ -480,7 +519,7 @@ function RoomBooking({
         </span>
       </p>
       <p className="stay-rooms-book-note">
-        <MessageCircle size={14} aria-hidden="true" />
+        <MessageIcon size={14} aria-hidden="true" />
         <span>{t('stays.instant.beforeBook')}</span>
       </p>
     </div>

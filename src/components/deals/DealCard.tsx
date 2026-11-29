@@ -17,11 +17,11 @@ import {
   Link2,
   Home as HomeIcon,
   MapPin,
-  MessageCircle,
   MoreHorizontal,
   Receipt,
   User as UserIcon,
 } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import type { LucideIcon } from 'lucide-react'
 import { useLanguage } from '@/contexts/I18nContext'
 import type { Deal, DealEvent, DealForm, DealReport, Partner, PropertyRequest } from '@/lib/deals'
@@ -314,7 +314,7 @@ export function DealCard({
                   {counterpartId && (
                     <CardButton
                       label={isCustomer ? t('deals.messageAgency') : t('deals.messageCustomer')}
-                      icon={MessageCircle}
+                      icon={MessageIcon}
                       tone="secondary"
                       onClick={() => onMessage(counterpartId)}
                     />

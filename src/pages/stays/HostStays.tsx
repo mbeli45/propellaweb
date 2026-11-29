@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BedDouble, Building2, ShieldCheck, Wallet, CalendarCheck, CalendarDays, ChevronRight, Check, Edit3, MessageCircle, Plus, Trash2, X } from 'lucide-react'
+import { BedDouble, Building2, ShieldCheck, Wallet, CalendarCheck, CalendarDays, ChevronRight, Check, Edit3, Plus, Trash2, X } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { ListItemSkeleton } from '@/components/skeletons'
@@ -112,7 +113,7 @@ export default function HostStays({ asHome = false }: { asHome?: boolean }) {
     { key: 'confirm', label: t('stays.confirm'), icon: Check, tone: 'primary', onClick: () => respond(b, 'confirm'), busy: busy === `${b.id}:confirm` },
   ]
   const messageAction = (b: StayBooking): CardAction[] =>
-    b.guest_id ? [{ key: 'msg', label: t('stays.messageGuest'), icon: MessageCircle, tone: 'secondary', onClick: () => navigate(`/chat/${b.guest_id}?propertyId=${b.property_id}`) }] : []
+    b.guest_id ? [{ key: 'msg', label: t('stays.messageGuest'), icon: MessageIcon, tone: 'secondary', onClick: () => navigate(`/chat/${b.guest_id}?propertyId=${b.property_id}`) }] : []
 
   const cards = (list: StayBooking[], actions: (b: StayBooking) => CardAction[]) =>
     list.map((b) => (

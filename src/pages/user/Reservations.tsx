@@ -15,12 +15,12 @@ import {
   HeartHandshake as Handshake,
   History,
   MapPin,
-  MessageCircle,
   Navigation,
   RotateCcw,
   Star,
   X,
 } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import { statusLabel as dealStatusLabel } from '@/lib/deals'
 import ReviewModal from '@/components/ReviewModal'
 import CommissionPaymentModal from '@/components/CommissionPaymentModal'
@@ -242,7 +242,7 @@ export default function UserReservations() {
     const messageAgent: CardAction = {
       key: 'message',
       label: t('reservations.messageAgent'),
-      icon: MessageCircle,
+      icon: MessageIcon,
       tone: 'secondary',
       onClick: () => handleMessageAgent(reservation),
     }

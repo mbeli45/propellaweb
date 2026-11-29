@@ -466,30 +466,45 @@ export function useProperty(propertyId: string) {
   return { property, loading, error, refetch: fetchProperty };
 }
 
-export function useSimilarProperties(currentPropertyId: string, category?: string, type?: 'rent' | 'sale' | 'stay', limit: number = 3) {
+export function useSimilarProperties(
+  currentPropertyId: string,
+  category?: string,
+  type?: 'rent' | 'sale' | 'stay',
+  limit: number = 3,
+  town?: string
+) {
   const [properties, setProperties] = useState<PropertyData[]>([]);
   const [loading, setLoading] = useState(false); // Start as false since this is secondary data
   const [error, setError] = useState<string | null>(null);
   const lastFetchedRef = useRef<number>(0);
+  // What the cache holds: a new listing, type or town must refetch, not reuse it.
+  const lastKeyRef = useRef<string>('');
 
   const fetchSimilarProperties = useCallback(async () => {
     // Check if we have all required parameters before fetching
-    if (!currentPropertyId || !category || !type) {
+    if (!currentPropertyId || !type || (type !== 'stay' && !category)) {
       setProperties([]);
       return;
     }
 
-    // Cache for 60 seconds since similar properties don't change frequently
+    // Cache for 60 seconds, per listing/type/town.
     const now = Date.now();
-    if (properties.length > 0 && (now - lastFetchedRef.current) < 60000) {
+    const key = `${currentPropertyId}|${type}|${category ?? ''}|${town ?? ''}`;
+    if (key === lastKeyRef.current && properties.length > 0 && (now - lastFetchedRef.current) < 60000) {
       return;
     }
+    if (key !== lastKeyRef.current) setProperties([]);
 
     setLoading(true);
     setError(null);
 
     try {
       // Optimize query by selecting only essential fields and using better indexing
+      const visibility = await propertyVisibilityFilter();
+      // Stays have no price category; similar stays are other stays, nearest
+      // first (same town), then any stay if the town has no others.
+      const isStay = type === 'stay';
+      const buildQuery = (sameTown: boolean) => {
       let query = supabase
         .from('properties')
         .select(`
@@ -511,6 +526,7 @@ export function useSimilarProperties(currentPropertyId: string, category?: strin
           advance_months_min,
           advance_months_max,
           owner_id,
+          stay_kind,
           profiles!properties_owner_id_fkey!inner (
             id,
             full_name,
@@ -520,17 +536,21 @@ export function useSimilarProperties(currentPropertyId: string, category?: strin
           )
         `)
         .neq('id', currentPropertyId) // Exclude current property
-        .or(await propertyVisibilityFilter())
-        .eq('category', category)
-        .eq('type', type)
-        .limit(limit)
-        .order('created_at', { ascending: false }); // Most recent first
+        .or(visibility)
+        .eq('type', type);
+      if (!isStay) query = query.eq('category', category as string);
+      if (sameTown && town) query = query.eq('town', town);
+      return query.limit(limit).order('created_at', { ascending: false }); // Most recent first
+      };
 
-      const { data, error } = await query;
+      let { data, error } = await buildQuery(isStay && !!town);
+      if (!error && isStay && town && (data?.length ?? 0) === 0) {
+        ({ data, error } = await buildQuery(false));
+      }
 
       if (error) throw error;
 
-      const transformedProperties: PropertyData[] = data.map((property: any) => ({
+      const transformedProperties: PropertyData[] = (data ?? []).map((property: any) => ({
         id: property.id,
         title: property.title,
         description: undefined, // Skip description for similar properties to reduce payload
@@ -554,6 +574,7 @@ export function useSimilarProperties(currentPropertyId: string, category?: strin
         advance_months_max: property.advance_months_max || undefined,
         isVerified: !!property.profiles?.is_verified_agent,
         owner_id: property.owner_id,
+        stay_kind: property.stay_kind ?? undefined,
         owner: property.profiles ? {
           id: property.profiles.id,
           full_name: property.profiles.full_name || undefined,
@@ -565,6 +586,7 @@ export function useSimilarProperties(currentPropertyId: string, category?: strin
 
       setProperties(transformedProperties);
       lastFetchedRef.current = now;
+      lastKeyRef.current = key;
     } catch (err: any) {
       setError(err.message);
       captureException(err, {
@@ -576,7 +598,7 @@ export function useSimilarProperties(currentPropertyId: string, category?: strin
     } finally {
       setLoading(false);
     }
-  }, [currentPropertyId, category, type, limit]);
+  }, [currentPropertyId, category, type, limit, town]);
 
   // Always call useEffect, but check conditions inside
   useEffect(() => {

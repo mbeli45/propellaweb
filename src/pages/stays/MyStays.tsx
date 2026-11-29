@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { BedDouble, CalendarDays, History, MessageCircle, RefreshCw, Search, Smartphone, X } from 'lucide-react'
+import { BedDouble, CalendarDays, History, RefreshCw, Search, Smartphone, X } from 'lucide-react'
+import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { ListItemSkeleton } from '@/components/skeletons'
@@ -124,7 +125,7 @@ export default function MyStays() {
       list.push({ key: 'check', label: t('stays.deposit.check'), icon: RefreshCw, tone: 'secondary', onClick: () => checkPayment(b), busy: busy === `${b.id}:check` })
     }
     if (b.property?.owner_id && ['pending', 'confirmed', 'staying'].includes(status)) {
-      list.push({ key: 'msg', label: t('stays.messageHost'), icon: MessageCircle, tone: 'secondary', onClick: () => navigate(`/chat/${b.property!.owner_id}?propertyId=${b.property_id}`) })
+      list.push({ key: 'msg', label: t('stays.messageHost'), icon: MessageIcon, tone: 'secondary', onClick: () => navigate(`/chat/${b.property!.owner_id}?propertyId=${b.property_id}`) })
     }
     if (['pending', 'awaiting_payment', 'confirmed'].includes(status)) {
       list.push({ key: 'cancel', label: t('stays.cancel'), icon: X, tone: 'danger', onClick: () => cancel(b), busy: busy === b.id })
@@ -161,7 +162,7 @@ export default function MyStays() {
             <ReservationSectionView icon={CalendarDays} title={t('stays.my.upcoming')} meta={String(upcoming.length)}>
               {/* A free room on the calendar isn't a promise the host has seen it. */}
               <p className="stay-rooms-book-note" style={{ marginBottom: 4 }}>
-                <MessageCircle size={14} aria-hidden="true" />
+                <MessageIcon size={14} aria-hidden="true" />
                 <span>{t('stays.instant.confirmBody')}</span>
               </p>
               {upcoming.map((b) => (
