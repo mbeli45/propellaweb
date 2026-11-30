@@ -13,6 +13,8 @@ import {
   StayBooking,
   StayRoom,
   StayRoomType,
+  UNIT_KINDS,
+  UnitKind,
   addDays,
   addRooms,
   MAX_ROOM_PHOTOS,
@@ -502,6 +504,7 @@ function RoomTypeEditor({
   const { t } = useLanguage()
   const isNew = !value.id
   const [name, setName] = useState(value.name || '')
+  const [unitKind, setUnitKind] = useState<UnitKind>(value.unit_kind || 'room')
   const [price, setPrice] = useState(value.nightly_price ? String(value.nightly_price) : '')
   const [maxGuests, setMaxGuests] = useState(value.max_guests || 2)
   const [beds, setBeds] = useState(value.beds || '')
@@ -539,7 +542,7 @@ function RoomTypeEditor({
         uploaded.push(res.url)
       }
       const images = photosTouched ? [...photos, ...uploaded] : undefined
-      const saved = await saveRoomType(propertyId, { id: value.id, name, nightly_price: nightly, max_guests: maxGuests, beds, description, images, sort_order: value.sort_order ?? sortOrder })
+      const saved = await saveRoomType(propertyId, { id: value.id, name, unit_kind: unitKind, nightly_price: nightly, max_guests: maxGuests, beds, description, images, sort_order: value.sort_order ?? sortOrder })
       if (isNew && count > 0) await addRooms(propertyId, saved.id, suggestRoomLabels(existingLabels, count))
       onSaved()
     } catch (e) {
@@ -556,9 +559,29 @@ function RoomTypeEditor({
       closeLabel={t('common.close')}
       footer={<CardButton label={t('stays.rooms.save')} tone="primary" onClick={save} busy={saving} />}
     >
+      {/* What it is first: guests see the kind when they choose. */}
+      <fieldset className="rsv-field" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend>{t('stays.units.kind')}</legend>
+        <div className="stay-chips" role="radiogroup">
+          {UNIT_KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={unitKind === k}
+              className={`stay-chip${unitKind === k ? ' is-active' : ''}`}
+              onClick={() => setUnitKind(k)}
+            >
+              {t(`stays.units.kinds.${k}`)}
+            </button>
+          ))}
+        </div>
+        <span className="stay-field-hint">{t('stays.units.kindHint')}</span>
+      </fieldset>
       <label className="rsv-field">
         {t('stays.rooms.name')}
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('stays.rooms.namePlaceholder')} maxLength={80} />
+        <span className="stay-field-hint">{t('stays.units.nameHint')}</span>
       </label>
       <label className="rsv-field">
         {t('stays.rooms.price')}

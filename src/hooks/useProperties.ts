@@ -262,6 +262,8 @@ export function useAllPropertiesBase(filters?: FilterOptions) {
       }
       // Stays live on their own side of the app (Home → Stays).
       query = type ? query.eq('type', type) : query.neq('type', 'stay');
+      // Guests only see stays that have something to book.
+      if (type === 'stay') query = query.eq('stay_ready' as never, true as never);
       if (status) {
         query = query.eq('status', status);
       } else {
@@ -692,6 +694,7 @@ export function useHomeProperties(market: 'properties' | 'stays' = 'properties')
         .or(visibility)
         .in('category', ['premium', 'luxury'])
         .filter('type', market === 'stays' ? 'eq' : 'neq', 'stay')
+        .filter('stay_ready', 'in', market === 'stays' ? '(true)' : '(true,false)')
         .order('created_at', { ascending: false })
         .limit(5);
 
@@ -734,6 +737,7 @@ export function useHomeProperties(market: 'properties' | 'stays' = 'properties')
         `)
         .or(visibility)
         .filter('type', market === 'stays' ? 'eq' : 'neq', 'stay')
+        .filter('stay_ready', 'in', market === 'stays' ? '(true)' : '(true,false)')
         .order('created_at', { ascending: false })
         .limit(market === 'stays' ? 40 : 10);
 

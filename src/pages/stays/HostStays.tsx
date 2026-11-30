@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BedDouble, Building2, ShieldCheck, Wallet, CalendarCheck, CalendarDays, ChevronRight, Check, Edit3, Plus, Trash2, X } from 'lucide-react'
+import { AlertTriangle, BedDouble, Building2, ShieldCheck, Wallet, CalendarCheck, CalendarDays, ChevronRight, Check, Edit3, Plus, Trash2, X } from 'lucide-react'
 import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
@@ -129,6 +129,9 @@ export default function HostStays({ asHome = false }: { asHome?: boolean }) {
     ))
 
   const listStay = () => navigate('/agent/property/add?type=stay')
+  const setUpUnits = (id: string) => navigate(`/agent/stays/manage/${id}?tab=rooms`)
+  // Stays guests can't book yet: no unit added. stay_ready is undefined until the migration runs.
+  const notReady = (properties || []).filter((p) => p.stay_ready === false && !p.owner_review_pending)
 
   const removeStay = async (p: HostProperty) => {
     if (!user?.id) return
@@ -222,6 +225,29 @@ export default function HostStays({ asHome = false }: { asHome?: boolean }) {
           <EmptyState icon={BedDouble} title={t('stays.hub.empty')} body={t('stays.hub.emptyBody')} action={{ label: t('stays.hub.listStay'), icon: Plus, onClick: listStay }} />
         ) : (
           <>
+            {notReady.length > 0 && (
+              <div
+                role="alert"
+                style={{ display: 'flex', gap: 12, padding: 14, marginBottom: 16, borderRadius: 14, border: '1px solid #FDE68A', backgroundColor: '#FFFBEB' }}
+              >
+                <AlertTriangle size={20} color="#B45309" aria-hidden="true" style={{ flex: '0 0 20px' }} />
+                <div style={{ display: 'grid', gap: 4 }}>
+                  <strong style={{ fontSize: 15, color: '#111827' }}>
+                    {notReady.length === 1
+                      ? t('stays.hub.setupOne', { title: notReady[0].title })
+                      : t('stays.hub.setupMany', { count: notReady.length })}
+                  </strong>
+                  <span style={{ fontSize: 13, lineHeight: '18px', color: '#374151' }}>{t('stays.hub.setupBody')}</span>
+                  <button
+                    type="button"
+                    onClick={() => (notReady.length === 1 ? setUpUnits(notReady[0].id) : jump('host-properties'))}
+                    style={{ justifySelf: 'start', marginTop: 6, padding: '9px 14px', borderRadius: 10, border: 0, backgroundColor: '#D97706', color: '#FFFFFF', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
+                  >
+                    {t('stays.hub.setupAction')}
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="host-stats">
               {stats.map(({ key, icon: Icon, label, value, sub, tone, onClick }) => (
                 <button key={key} type="button" className={`host-stat host-stat--${tone}`} onClick={onClick}>
@@ -263,6 +289,7 @@ export default function HostStays({ asHome = false }: { asHome?: boolean }) {
                         const c = tonight[p.id] || { total: 0, taken: 0 }
                         const ok = c.total > 0 && c.total - c.taken > 0 && !p.owner_review_pending
                         const manage = (tab: 'calendar' | 'rooms') => navigate(`/agent/stays/manage/${p.id}?tab=${tab}`)
+                        const needsSetup = p.stay_ready === false && !p.owner_review_pending
                         const place = [p.town, p.location].filter(Boolean).join(' · ')
                         return (
                           <div key={p.id} className="host-row">
@@ -280,7 +307,9 @@ export default function HostStays({ asHome = false }: { asHome?: boolean }) {
                                   <span>
                                     {p.owner_review_pending
                                       ? t('stays.hub.awaitingReview')
-                                      : c.total
+                                      : needsSetup
+                                        ? t('stays.hub.notBookable')
+                                        : c.total
                                         ? t('stays.hub.freeTonight', { free: c.total - c.taken, total: c.total })
                                         : t('stays.hub.noRooms')}
                                   </span>

@@ -9,6 +9,12 @@ export const stayDb = supabase as unknown as SupabaseClient;
 export type StayKind = 'hotel' | 'guest_house' | 'apartment' | 'lodge';
 export const STAY_KINDS: StayKind[] = ['hotel', 'guest_house', 'apartment', 'lodge'];
 /**
+ * What a unit type is; labels under stays.units.kinds.<key>. Every stay is
+ * booked by unit, so a house rented whole is one unit of kind 'house'.
+ */
+export type UnitKind = 'room' | 'suite' | 'studio' | 'apartment' | 'house';
+export const UNIT_KINDS: UnitKind[] = ['room', 'suite', 'studio', 'apartment', 'house'];
+/**
  * What a stay can offer guests, stored as these keys in properties.amenities.
  * Labels live under stays.amenities.<key>; older free-text amenities show as typed.
  */
@@ -33,6 +39,8 @@ export interface StayRoomType {
   amenities: string[];
   sort_order: number;
   active: boolean;
+  /** Room, suite, studio, apartment or house (stay_layout migration). Defaults to room. */
+  unit_kind?: UnitKind;
   /** Up to 6 photo URLs (stay_room_photos migration); absent before it runs. */
   images?: string[];
 }
@@ -324,9 +332,9 @@ export async function fetchMyBookingsAt(propertyId: string, userId: string) {
 }
 
 export async function fetchHostStayProperties(ownerId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await stayDb
     .from('properties')
-    .select('id,title,location,town,images,price,status,owner_review_pending,owner_id,category,stay_kind,amenities,check_in_time,check_out_time,availability_confirmed_at')
+    .select('id,title,location,town,images,price,status,owner_review_pending,owner_id,category,stay_kind,amenities,check_in_time,check_out_time,availability_confirmed_at,stay_ready')
     .eq('owner_id', ownerId)
     .eq('type', 'stay' as never)
     .order('created_at', { ascending: false });
@@ -336,6 +344,8 @@ export async function fetchHostStayProperties(ownerId: string) {
     status: string | null; owner_review_pending: boolean; owner_id: string; category: string | null;
     stay_kind: string | null; amenities: string[] | null; check_in_time: string | null; check_out_time: string | null;
     availability_confirmed_at: string | null;
+    /** False while the stay has no unit guests can book (stay_layout migration). */
+    stay_ready?: boolean;
   }>;
 }
 
@@ -455,6 +465,7 @@ export async function saveRoomType(propertyId: string, input: Partial<StayRoomTy
     amenities: input.amenities || [],
     sort_order: input.sort_order ?? 0,
     active: input.active ?? true,
+    ...(input.unit_kind ? { unit_kind: input.unit_kind } : {}),
     // Only sent when photos were touched, so saving works before the column exists.
     ...(input.images !== undefined ? { images: input.images.slice(0, MAX_ROOM_PHOTOS) } : {}),
   };

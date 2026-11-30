@@ -123,6 +123,7 @@ export function useSearch() {
       // Apply filters
       // Stays are searched from the Stays side only.
       query = filters.type ? query.eq('type', filters.type) : query.neq('type', 'stay');
+      if (filters.type === 'stay') query = query.eq('stay_ready' as never, true as never);
       if (filters.category?.length) {
         query = query.in('category', filters.category.map(toCanonicalCategory));
       }
