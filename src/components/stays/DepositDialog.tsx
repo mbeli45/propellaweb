@@ -1,102 +1,147 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/contexts/I18nContext'
-import { CardButton } from '@/components/reservations/ReservationUI'
-import { MobileMoneyService, StayBooking, guessService, payStayDeposit, stayErrorMessage } from '@/lib/stays'
-import { StayDialog, formatFcfa } from './StayUI'
+import ReservationModal, { PAYMENT_MIN_WAIT_SECONDS } from '@/components/ReservationModal'
+import { StayBooking, checkStayPayment, guessService, payStayDeposit, stayErrorMessage } from '@/lib/stays'
 
-/** Guest pays the stay deposit by MTN or Orange mobile money. */
+const POLL_INTERVAL_MS = 3000
+const POLL_MAX_ATTEMPTS = 100 // ~5 minutes
+const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms))
+type Method = 'mtn' | 'orange'
+
+/**
+ * Guest pays for the stay with the same mobile-money modal as property
+ * reservations; only the payment calls differ (stay-payment edge function).
+ *   onPaid:  the payment was received.
+ *   onSent:  closed while the payment was still pending.
+ *   onClose: closed before anything was sent.
+ */
 export function DepositDialog({
   booking,
   defaultPhone,
   onClose,
   onSent,
+  onPaid,
 }: {
   booking: StayBooking
   defaultPhone?: string | null
   onClose: () => void
   onSent: (message: string) => void
+  onPaid?: () => void
 }) {
   const { t } = useLanguage()
-  const [phone, setPhone] = useState((defaultPhone || '').replace(/^\+?237/, ''))
-  const [service, setService] = useState<MobileMoneyService>(guessService(defaultPhone || ''))
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const digits = phone.replace(/\D/g, '').replace(/^237/, '')
-  const valid = /^[69]\d{8}$/.test(digits)
-  const rest = Number(booking.total_amount) - Number(booking.deposit_amount)
+  const initialPhone = (defaultPhone || '').replace(/^\+?237/, '')
+  const [phone, setPhone] = useState(initialPhone)
+  const [method, setMethod] = useState<Method | null>(initialPhone ? (guessService(initialPhone) === 'ORANGE' ? 'orange' : 'mtn') : null)
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [elapsed, setElapsed] = useState(0)
+  // Set when the modal closes mid-wait: stop polling quietly.
+  const abandoned = useRef(false)
 
-  const send = async () => {
-    if (!valid) return setError(t('stays.deposit.invalidPhone'))
-    setSending(true)
-    setError(null)
+  useEffect(() => () => {
+    abandoned.current = true
+  }, [])
+
+  useEffect(() => {
+    if (!startedAt) {
+      setElapsed(0)
+      return
+    }
+    const tick = () => setElapsed(Math.floor((Date.now() - startedAt) / 1000))
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [startedAt])
+
+  const locked = startedAt !== null && elapsed < PAYMENT_MIN_WAIT_SECONDS
+
+  const close = () => {
+    if (locked) return
+    abandoned.current = true
+    if (startedAt !== null) onSent(t('stays.instant.paymentPending'))
+    else onClose()
+  }
+
+  const pay = async () => {
+    // A second click while a request is out would charge the guest twice.
+    if (loading) return
+    const digits = phone.replace(/\D/g, '').replace(/^237/, '')
+    if (!method || !/^[69]\d{8}$/.test(digits)) {
+      setMessage(t('stays.deposit.invalidPhone'))
+      return
+    }
+    abandoned.current = false
+    setLoading(true)
+    setMessage(t('buttons.processing'))
     try {
-      const result = await payStayDeposit(booking.id, digits, service)
-      onSent(result.message)
+      await payStayDeposit(booking.id, digits, method === 'orange' ? 'ORANGE' : 'MTN')
     } catch (e) {
-      setError(stayErrorMessage(e, t('stays.errors.generic')))
-    } finally {
-      setSending(false)
+      const text = stayErrorMessage(e, t('stays.errors.generic'))
+      // A request is already out for this booking: wait for it instead of sending another.
+      if (!/already in progress/i.test(text)) {
+        setMessage(text)
+        setLoading(false)
+        return
+      }
+    }
+    setMessage(null)
+    const started = Date.now()
+    setStartedAt(started)
+
+    let status = 'pending'
+    for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
+      await sleep(POLL_INTERVAL_MS)
+      if (abandoned.current) return
+      try {
+        status = (await checkStayPayment(booking.id)).status
+      } catch {
+        continue // Network blip: keep waiting rather than giving up.
+      }
+      if (abandoned.current) return
+      if (status === 'successful') break
+      // Early failures often mean the prompt hasn't been approved yet.
+      if (status === 'failed' && Date.now() - started >= PAYMENT_MIN_WAIT_SECONDS * 1000) break
+    }
+    setStartedAt(null)
+
+    if (status === 'successful') {
+      setMessage(t('stays.deposit.paid'))
+      setTimeout(() => {
+        if (!abandoned.current) (onPaid ? onPaid() : onSent(t('stays.deposit.paid')))
+      }, 1500)
+    } else if (status === 'failed') {
+      setMessage(t('verification.paymentFailedOrExpired'))
+      setLoading(false)
+    } else {
+      // Still pending: don't call it failed, the webhook can still confirm it.
+      setMessage(t('verification.paymentTimeout'))
+      setLoading(false)
     }
   }
 
   return (
-    <StayDialog
+    <ReservationModal
+      visible
+      onClose={close}
+      onConfirm={pay}
+      totalFee={Number(booking.deposit_amount) || 0}
+      propertyTitle={[booking.property?.title, booking.room_type?.name].filter(Boolean).join(' · ')}
+      selectedPaymentMethod={method}
+      onPaymentMethodSelect={setMethod}
+      phoneNumber={phone}
+      onPhoneNumberChange={(v) => {
+        setPhone(v)
+        const d = v.replace(/\D/g, '')
+        if (d.length >= 3) setMethod(guessService(d) === 'ORANGE' ? 'orange' : 'mtn')
+      }}
+      loading={loading}
+      message={message}
+      paymentElapsed={startedAt !== null ? elapsed : null}
+      closeLocked={locked}
       title={t('stays.deposit.sheetTitle')}
-      onClose={onClose}
-      closeLabel={t('common.close')}
-      footer={
-        <>
-          <CardButton label={t('common.cancel')} tone="neutral" onClick={onClose} />
-          <CardButton label={t('stays.deposit.send')} tone="primary" onClick={send} busy={sending} disabled={!valid} />
-        </>
-      }
-    >
-      <div className="stay-panel">
-        <p className="stay-pay-amount">{formatFcfa(booking.deposit_amount)}</p>
-        <p className="stay-policy" style={{ fontSize: 13 }}>{t('stays.deposit.sheetBody', { amount: formatFcfa(booking.deposit_amount) })}</p>
-        {rest > 0 && (
-          <p className="stay-policy" style={{ fontSize: 13 }}>
-            {t('stays.deposit.atProperty')}: {formatFcfa(rest)}
-          </p>
-        )}
-      </div>
-      <fieldset style={{ border: 0, padding: 0, margin: '16px 0 0', display: 'grid', gap: 8 }}>
-        <legend className="stay-label" style={{ marginBottom: 8 }}>{t('stays.deposit.network')}</legend>
-        <div className="stay-networks" role="radiogroup">
-          {(['MTN', 'ORANGE'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={service === value}
-              className={`stay-network${service === value ? ' is-active' : ''}`}
-              onClick={() => setService(value)}
-            >
-              {value === 'MTN' ? t('stays.deposit.mtn') : t('stays.deposit.orange')}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <label style={{ display: 'grid', gap: 8, marginTop: 16, fontSize: 14, fontWeight: 600 }}>
-        {t('stays.deposit.phone')}
-        <span className="stay-phone">
-          <span>+237</span>
-          <input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel-national"
-            value={phone}
-            placeholder={t('stays.deposit.phonePlaceholder')}
-            onChange={(e) => {
-              setPhone(e.target.value)
-              const d = e.target.value.replace(/\D/g, '')
-              if (d.length >= 3) setService(guessService(d))
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && valid && send()}
-          />
-        </span>
-      </label>
-      {error && <p className="stay-error" role="alert" style={{ marginTop: 12 }}>{error}</p>}
-    </StayDialog>
+      amountLabel={t('stays.deposit.total')}
+      note={t('stays.deposit.sheetBody')}
+    />
   )
 }

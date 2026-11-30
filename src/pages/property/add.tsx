@@ -120,6 +120,8 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
     checkOutTime: '',
     amenities: [],
   })
+  // Stays are worded as stays (name, address, photos of the place), not as homes for rent.
+  const isStay = form.type === 'stay'
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
@@ -350,7 +352,7 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
         }
       }
     } catch (err: any) {
-      const errorMessage = err.message || (isEditMode ? t('property.failedToUpdateProperty') : t('property.failedToAddProperty')) || 'Failed to save property'
+      const errorMessage = err.message || (isStay ? (isEditMode ? t('stays.form.updateFailed') : t('stays.form.addFailed')) : (isEditMode ? t('property.failedToUpdateProperty') : t('property.failedToAddProperty'))) || 'Failed to save property'
       setError(errorMessage)
       console.error('Error saving property:', err)
     } finally {
@@ -394,10 +396,14 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
         </button>
         <div style={{ flex: 1, textAlign: 'center' }}>
           <h1 style={{ fontSize: '20px', fontWeight: '600', color: Colors.neutral[900], margin: 0 }}>
-            {isEditMode ? (t('property.editProperty') || 'Edit Property') : (t('property.addProperty') || 'Add Property')}
+            {isStay
+              ? (isEditMode ? t('stays.form.editTitle') : t('stays.form.addTitle'))
+              : isEditMode ? (t('property.editProperty') || 'Edit Property') : (t('property.addProperty') || 'Add Property')}
           </h1>
           <p style={{ fontSize: '14px', color: Colors.neutral[600], margin: '2px 0 0 0' }}>
-            {isEditMode ? (t('property.editPropertyDescription') || 'Update your property details') : (t('property.addNewProperty') || 'Add a new property to your listings')}
+            {isStay
+              ? (isEditMode ? t('stays.form.editSubtitle') : t('stays.form.addSubtitle'))
+              : isEditMode ? (t('property.editPropertyDescription') || 'Update your property details') : (t('property.addNewProperty') || 'Add a new property to your listings')}
           </p>
         </div>
         {/* Keeps the title centred opposite the back button. */}
@@ -470,13 +476,13 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
           </div>
           
           <div className="form-group">
-            <label>{t('property.title')} *</label>
+            <label>{isStay ? t('stays.form.name') : t('property.title')} *</label>
             <input
               type="text"
               value={form.title}
               onChange={(e) => handleInputChange('title', e.target.value)}
               required
-              placeholder={t('form.propertyTitleExample') || 'e.g., Modern 2BR Apartment in City Center'}
+              placeholder={isStay ? t('stays.form.namePlaceholder') : t('form.propertyTitleExample') || 'e.g., Modern 2BR Apartment in City Center'}
             />
           </div>
 
@@ -487,7 +493,7 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
               onChange={(e) => handleInputChange('description', e.target.value)}
               rows={4}
               required
-              placeholder={t('form.describeProperty') || 'Describe your property\'s features, amenities, and what makes it special...'}
+              placeholder={isStay ? t('stays.form.descriptionPlaceholder') : t('form.describeProperty') || 'Describe your property\'s features, amenities, and what makes it special...'}
             />
           </div>
         </div>
@@ -533,7 +539,7 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
           </div>
 
           <div className="form-group">
-            <label style={{ color: Colors.neutral[700] }}>{t('property.location')} *</label>
+            <label style={{ color: Colors.neutral[700] }}>{isStay ? t('stays.form.address') : t('property.location')} *</label>
             <LocationSearchInput
               value={form.location}
               onChange={(value) => handleInputChange('location', value)}
@@ -550,7 +556,7 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
                   }
                 }
               }}
-              placeholder={t('form.searchPropertyLocation') || 'Search for property location...'}
+              placeholder={isStay ? t('stays.form.addressPlaceholder') : t('form.searchPropertyLocation') || 'Search for property location...'}
               required
             />
           </div>
@@ -570,19 +576,19 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
               <Star size={20} color={Colors.primary[600]} />
             </div>
             <h2 style={{ color: Colors.neutral[900], margin: 0, fontSize: '16px', fontWeight: '600' }}>
-              {t('propertyForm.propertyType') || 'Property Type'}
+              {isStay ? t('stays.form.aboutStay') : t('propertyForm.propertyType') || 'Property Type'}
             </h2>
           </div>
 
           <div className="form-group">
-            <label style={{ color: Colors.neutral[700], marginBottom: '12px', display: 'block' }}>
-              {t('propertyForm.listingType') || 'Listing Type'}
-            </label>
             {/* Hosts list stays only; agents and landlords rent and sell. A stay
                 listed before hosts existed keeps its type. */}
-            {isHostRole(user?.role) || (isEditMode && form.type === 'stay') ? (
-              <p style={{ margin: 0, fontWeight: 600, color: Colors.neutral[800] }}>{t('stays.typeLabel')}</p>
-            ) : (
+            {isHostRole(user?.role) || (isEditMode && form.type === 'stay') ? null : (
+              <label style={{ color: Colors.neutral[700], marginBottom: '12px', display: 'block' }}>
+                {t('propertyForm.listingType') || 'Listing Type'}
+              </label>
+            )}
+            {isHostRole(user?.role) || (isEditMode && form.type === 'stay') ? null : (
             <div style={{ display: 'flex', gap: '12px' }}>
                 <button
                   type="button"
@@ -1025,7 +1031,7 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
               <Home size={20} color={Colors.primary[600]} />
             </div>
             <h2 style={{ color: Colors.neutral[900], margin: 0, fontSize: '16px', fontWeight: '600' }}>
-              {t('propertyForm.propertyPhotos') || 'Property Photos'}
+              {isStay ? t('stays.form.photos') : t('propertyForm.propertyPhotos') || 'Property Photos'}
             </h2>
           </div>
           
@@ -1034,7 +1040,9 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
             color: Colors.neutral[600],
             marginBottom: '8px'
           }}>
-            {t('propertyForm.addPhotosVideos', { count: form.images.length + existingImages.length }) || `Add high-quality photos and videos to showcase your property (${form.images.length + existingImages.length}/10)`}
+            {isStay
+              ? t('stays.form.photosHint', { count: form.images.length + existingImages.length })
+              : t('propertyForm.addPhotosVideos', { count: form.images.length + existingImages.length }) || `Add high-quality photos and videos to showcase your property (${form.images.length + existingImages.length}/10)`}
           </p>
           <p style={{
             fontSize: '12px',

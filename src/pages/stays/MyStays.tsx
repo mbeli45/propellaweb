@@ -194,6 +194,11 @@ export default function MyStays() {
             setInfo(message)
             load()
           }}
+          onPaid={() => {
+            setPaying(null)
+            setInfo(null)
+            load()
+          }}
         />
       )}
     </ReservationsPage>

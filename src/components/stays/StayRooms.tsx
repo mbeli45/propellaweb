@@ -496,6 +496,17 @@ function RoomBooking({
               setSentPayment(true)
               setInfo(message || t('stays.instant.paymentPending'))
             }}
+            onPaid={async () => {
+              setPaying(false)
+              setSentPayment(false)
+              setInfo(null)
+              try {
+                setBooking(await fetchStayBooking(booking.id))
+              } catch {
+                /* the receipt keeps its last state; Check payment refreshes it */
+              }
+              onStale()
+            }}
           />
         )}
       </div>

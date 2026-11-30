@@ -34,6 +34,10 @@ interface ReservationModalProps {
   paymentElapsed?: number | null
   /** True during the minimum wait - the modal can't be closed. */
   closeLocked?: boolean
+  /** Reused for stays: heading, amount label and the note at the bottom. */
+  title?: string
+  amountLabel?: string
+  note?: string
 }
 
 export default function ReservationModal({
@@ -50,6 +54,9 @@ export default function ReservationModal({
   message,
   paymentElapsed = null,
   closeLocked = false,
+  title,
+  amountLabel,
+  note,
 }: ReservationModalProps) {
   const { colorScheme } = useThemeMode()
   const Colors = getColors(colorScheme)
@@ -100,7 +107,7 @@ export default function ReservationModal({
         {/* Header */}
         <div className="reservation-modal-header" style={{ borderBottomColor: Colors.neutral[200] }}>
           <h2 style={{ color: Colors.neutral[900] }}>
-            {t('propertyDetails.bookSiteVisit')}
+            {title || t('propertyDetails.bookSiteVisit')}
           </h2>
           <button
             onClick={requestClose}
@@ -128,7 +135,7 @@ export default function ReservationModal({
             <h4 style={{ color: Colors.neutral[900] }}>{propertyTitle}</h4>
             <div className="reservation-fee-breakdown">
               <div className="fee-row">
-                <span style={{ color: Colors.neutral[600] }}>{t('propertyDetails.reservationFee')}</span>
+                <span style={{ color: Colors.neutral[600] }}>{amountLabel || t('propertyDetails.reservationFee')}</span>
                 <span style={{ color: Colors.neutral[900], fontWeight: '700' }}>{formatPrice(totalFee)}</span>
               </div>
             </div>
@@ -249,7 +256,7 @@ export default function ReservationModal({
           {/* Info Note */}
           <div className="reservation-info-note" style={{ backgroundColor: Colors.primary[50] }}>
             <p style={{ color: Colors.primary[700] }}>
-              {t('reservationModal.securePlatformPayment')}
+              {note || t('reservationModal.securePlatformPayment')}
             </p>
           </div>
         </div>
