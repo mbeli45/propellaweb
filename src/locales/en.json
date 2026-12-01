@@ -1227,6 +1227,10 @@
     "loadingReviews": "Loading reviews..."
   },
   "propertyCard": {
+    "bedOne": "{{count}} bed",
+    "bedMany": "{{count}} beds",
+    "bathOne": "{{count}} bath",
+    "bathMany": "{{count}} baths",
     "untitledProperty": "Untitled Property",
     "locationNotSpecified": "Location not specified",
     "squareMeters": "m²",

@@ -1393,6 +1393,10 @@
     "loadingReviews": "Chargement des avis..."
   },
   "propertyCard": {
+    "bedOne": "{{count}} chambre",
+    "bedMany": "{{count}} chambres",
+    "bathOne": "{{count}} douche",
+    "bathMany": "{{count}} douches",
     "untitledProperty": "Propriété sans titre",
     "locationNotSpecified": "Emplacement non spécifié",
     "squareMeters": "m²",

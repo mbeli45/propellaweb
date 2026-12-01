@@ -599,7 +599,7 @@ export default function PropertyCard({
                   fontWeight: '500',
                 }}
               >
-                {property.bedrooms}
+                {t(property.bedrooms === 1 ? 'propertyCard.bedOne' : 'propertyCard.bedMany', { count: property.bedrooms })}
               </span>
             </div>
           )}
@@ -622,7 +622,7 @@ export default function PropertyCard({
                   fontWeight: '500',
                 }}
               >
-                {property.bathrooms}
+                {t(property.bathrooms === 1 ? 'propertyCard.bathOne' : 'propertyCard.bathMany', { count: property.bathrooms })}
               </span>
             </div>
           )}
@@ -653,16 +653,16 @@ export default function PropertyCard({
           // Amenities we have an icon for; free-text ones on older listings stay on the stay page.
           const known = (property.amenities || []).filter((a) => AMENITY_ICONS[a])
           if (!known.length) return null
-          const shown = known.slice(0, 5)
+          const shown = known.slice(0, horizontal ? 3 : 4)
           return (
             <ul className="pc-amenities" aria-label={t('propertyDetails.amenities', 'Amenities')}>
               {shown.map((a) => {
                 const Icon = AMENITY_ICONS[a]
                 const label = t(`stays.amenities.${a}`, a)
                 return (
-                  <li key={a} title={label}>
-                    <Icon size={horizontal ? 14 : 16} aria-hidden="true" />
-                    <span className="pc-sr">{label}</span>
+                  <li key={a}>
+                    <Icon size={14} aria-hidden="true" />
+                    <span>{label}</span>
                   </li>
                 )
               })}
