@@ -1982,7 +1982,7 @@
     "selectRoom": "Choose a room",
     "noteLabel": "Message to the host (optional)",
     "notePlaceholder": "Arrival time, special requests…",
-    "payAtProperty": "Booked straight away. You pay the host at the property.",
+    "payAtProperty": "Booked straight away. You pay in the app.",
     "requestSent": "Request sent",
     "requestSentBody": "We'll notify you when the host replies. You can follow it in My stays.",
     "noRoomsYet": "This stay hasn't added its rooms yet. Message the host to ask about availability.",
@@ -1997,7 +1997,7 @@
       "expired": "Expired",
       "completed": "Completed",
       "staying": "Staying now",
-      "awaiting_payment": "Pay deposit"
+      "awaiting_payment": "Payment due"
     },
     "cancel": "Cancel booking",
     "cancelConfirmTitle": "Cancel this booking?",
@@ -2190,12 +2190,12 @@
       "paid": "Payment received. Your room is booked.",
       "total": "Total for your stay",
       "afterAccept": "Paid now",
-      "atProperty": "Pay at the property",
+      "atProperty": "Still to pay at the property",
       "bookNote": "Pay the full amount now by MTN or Orange money to book the room.",
       "policy": "Cancel up to {{days}} days before check-in to get everything back except Propella's service fee. After that you get {{late}}% of the room price back.",
       "policyNone": "If you cancel after paying, the host keeps the payment.",
       "guestDue": "Pay {{amount}} by {{time}} to secure your room.",
-      "guestPaid": "Deposit of {{amount}} paid. Pay {{rest}} at the property.",
+      "guestPaid": "{{amount}} paid. Pay the remaining {{rest}} at the property.",
       "guestPaidFull": "Paid in full: {{amount}}.",
       "guestRefundDue": "Your payment of {{amount}} is being refunded.",
       "guestRefunded": "Your payment of {{amount}} was refunded.",
@@ -2275,7 +2275,7 @@
       "heldBody": "Pay {{amount}} by {{time}} to confirm it. If it isn't paid by then, the room is released.",
       "payDeposit": "Pay {{amount}}",
       "bookedTitle": "You’re booked",
-      "bookedPaid": "Deposit paid. Pay {{rest}} at the property.",
+      "bookedPaid": "Paid. Pay the remaining {{rest}} at the property.",
       "bookedPaidFull": "Paid in full. Nothing more to pay.",
       "bookedNoDeposit": "Your room is confirmed.",
       "confirmTitle": "Message the host",
@@ -2418,7 +2418,7 @@
       "short": "a host",
       "line": "Take bookings by the night for your rooms.",
       "perk1": "Rooms and an availability calendar",
-      "perk2": "Guests pay a deposit to hold a room",
+      "perk2": "Guests pay the full stay in the app before they arrive",
       "perk3": "Payments go to your Propella wallet",
       "kicker": "Host",
       "stage": "Fill your rooms, night after night."
@@ -2444,7 +2444,7 @@
       "hostTitle": "Room calendar",
       "hostFree": "3 of 5 free tonight",
       "hostReq": "New booking · 2 nights",
-      "deposit": "Deposit paid"
+      "deposit": "Paid in the app"
     },
     "step2": "Step 2 of 2"
   }

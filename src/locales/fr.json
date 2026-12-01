@@ -1975,7 +1975,7 @@
     "selectRoom": "Choisissez une chambre",
     "noteLabel": "Message à l'hôte (facultatif)",
     "notePlaceholder": "Heure d'arrivée, demandes particulières…",
-    "payAtProperty": "Réservé tout de suite. Vous payez l’hôte sur place.",
+    "payAtProperty": "Réservé tout de suite. Vous payez dans l'app.",
     "requestSent": "Demande envoyée",
     "requestSentBody": "Nous vous préviendrons dès que l'hôte répond. Suivez-la dans Mes séjours.",
     "noRoomsYet": "Cet établissement n'a pas encore ajouté ses chambres. Écrivez à l'hôte pour connaître les disponibilités.",
@@ -1990,7 +1990,7 @@
       "expired": "Expiré",
       "completed": "Terminé",
       "staying": "Séjour en cours",
-      "awaiting_payment": "Acompte à payer"
+      "awaiting_payment": "Paiement attendu"
     },
     "cancel": "Annuler la réservation",
     "cancelConfirmTitle": "Annuler cette réservation ?",
@@ -2183,12 +2183,12 @@
       "paid": "Paiement reçu. Votre chambre est réservée.",
       "total": "Total de votre séjour",
       "afterAccept": "Payé maintenant",
-      "atProperty": "À payer sur place",
+      "atProperty": "Reste à payer sur place",
       "bookNote": "Payez le montant total maintenant par MTN ou Orange Money pour réserver la chambre.",
       "policy": "Annulez jusqu'à {{days}} jours avant l'arrivée pour être remboursé de tout, sauf les frais de service de Propella. Ensuite, vous récupérez {{late}} % du prix de la chambre.",
       "policyNone": "Si vous annulez après avoir payé, l'hôte garde le paiement.",
       "guestDue": "Payez {{amount}} avant le {{time}} pour garantir votre chambre.",
-      "guestPaid": "Acompte de {{amount}} payé. Payez {{rest}} sur place.",
+      "guestPaid": "{{amount}} payé. Payez le reste ({{rest}}) sur place.",
       "guestPaidFull": "Payé en totalité : {{amount}}.",
       "guestRefundDue": "Votre paiement de {{amount}} est en cours de remboursement.",
       "guestRefunded": "Votre paiement de {{amount}} a été remboursé.",
@@ -2268,7 +2268,7 @@
       "heldBody": "Payez {{amount}} avant {{time}} pour la confirmer. Sinon, la chambre est libérée.",
       "payDeposit": "Payer {{amount}}",
       "bookedTitle": "C’est réservé",
-      "bookedPaid": "Acompte payé. Payez {{rest}} sur place.",
+      "bookedPaid": "Payé. Payez le reste ({{rest}}) sur place.",
       "bookedPaidFull": "Payé en totalité. Rien de plus à payer.",
       "bookedNoDeposit": "Votre chambre est confirmée.",
       "confirmTitle": "Écrire à l’hôte",
@@ -2411,7 +2411,7 @@
       "short": "hôte",
       "line": "Recevez des réservations à la nuit pour vos chambres.",
       "perk1": "Chambres et calendrier de disponibilité",
-      "perk2": "Les clients versent un acompte pour réserver",
+      "perk2": "Les clients paient tout le séjour dans l'app avant d'arriver",
       "perk3": "Les paiements arrivent sur votre portefeuille Propella",
       "kicker": "Hôte",
       "stage": "Remplissez vos chambres, nuit après nuit."
@@ -2437,7 +2437,7 @@
       "hostTitle": "Calendrier des chambres",
       "hostFree": "3 sur 5 libres ce soir",
       "hostReq": "Nouvelle réservation · 2 nuits",
-      "deposit": "Acompte payé"
+      "deposit": "Payé dans l'app"
     },
     "step2": "Étape 2 sur 2"
   }

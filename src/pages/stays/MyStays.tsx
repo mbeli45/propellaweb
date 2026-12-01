@@ -99,7 +99,7 @@ export default function MyStays() {
     setError(null)
     try {
       const result = await checkStayPayment(b.id)
-      setInfo(result.message)
+      setInfo(result.status === 'successful' ? t('stays.deposit.paid') : result.message)
       await load()
     } catch (e) {
       setError(stayErrorMessage(e, t('stays.errors.generic')))
