@@ -23,20 +23,19 @@
 .property-grid > * { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .property-card { transition: none !important; } .property-card:hover { transform: none; } }
 
-/* Stay cards: amenity chips (icon and name) in place of bed/bath/m². */
+/* Stay cards: amenities (icon and name) in place of bed/bath/m². */
 .pc-amenities {
   list-style: none; margin: 10px 0 0; padding: 10px 0 0;
-  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
   border-top: 1px solid var(--pc-divider, #f1f5f9);
 }
 .pc-amenities li {
   display: inline-flex; align-items: center; gap: 6px; min-width: 0;
-  padding: 4px 8px; border-radius: 12px;
-  background: #f8fafc; color: #1e3a8a;
+  color: #1e3a8a;
 }
 .pc-amenities li span { font-size: 13px; font-weight: 500; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-amenities li.pc-amenities-more { font-size: 12px; font-weight: 600; color: #475569; }
 [data-theme="dark"] .pc-amenities li span, .dark .pc-amenities li span { color: #e2e8f0; }
-[data-theme="dark"] .pc-amenities li, .dark .pc-amenities li { background: rgba(255,255,255,0.06); color: #bfdbfe; }
+[data-theme="dark"] .pc-amenities li, .dark .pc-amenities li { color: #bfdbfe; }
 [data-theme="dark"] .pc-amenities, .dark .pc-amenities { border-top-color: rgba(255,255,255,0.08); }
 .pc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -576,7 +576,7 @@ export default function PropertyCard({
           style={{
             // Stays: rooms are chosen on the stay page, so no bed/bath/m² chips.
             display: property.type === 'stay' ? 'none' : 'flex',
-            gap: horizontal ? '12px' : '20px',
+            gap: horizontal ? '12px' : '16px',
             alignItems: 'center',
           }}
         >
@@ -585,9 +585,6 @@ export default function PropertyCard({
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                backgroundColor: Colors.neutral[50],
-                padding: horizontal ? '3px 6px' : '4px 8px',
-                borderRadius: '12px',
                 gap: '6px',
               }}
             >
@@ -608,9 +605,6 @@ export default function PropertyCard({
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                backgroundColor: Colors.neutral[50],
-                padding: horizontal ? '3px 6px' : '4px 8px',
-                borderRadius: '12px',
                 gap: '6px',
               }}
             >
@@ -631,9 +625,6 @@ export default function PropertyCard({
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                backgroundColor: Colors.neutral[50],
-                padding: horizontal ? '3px 6px' : '4px 8px',
-                borderRadius: '12px',
               }}
             >
               <span
