@@ -32,6 +32,11 @@
     "anonymous": "Anonymous"
   },
   "auth": {
+    "signInPromptTitle": "Sign in to continue",
+    "signInPromptLike": "Sign in to like listings.",
+    "signInPromptSave": "Sign in to save listings and find them again later.",
+    "signInPromptBook": "Sign in to book or ask for a visit.",
+    "notNow": "Not now",
     "login": "Login",
     "signup": "Sign Up",
     "logout": "Logout",

@@ -614,39 +614,32 @@ export function useSimilarProperties(
  * Home listings for one side of the app: rent & sale (`properties`, the
  * default) or nightly stays (`stays`). The two never mix.
  */
+/** Last home result per market, kept across remounts (module scope). */
+const homeCache: Partial<Record<'properties' | 'stays', { featured: PropertyData[]; recent: PropertyData[]; timestamp: number }>> = {};
+
 export function useHomeProperties(market: 'properties' | 'stays' = 'properties') {
-  const [featuredProperties, setFeaturedProperties] = useState<PropertyData[]>([]);
-  const [recentProperties, setRecentProperties] = useState<PropertyData[]>([]);
+  // Start from the last result for this market, so switching Properties <-> Stays (which
+  // remounts the page) shows listings, and the feed, straight away instead of the grid.
+  const cached = homeCache[market];
+  const [featuredProperties, setFeaturedProperties] = useState<PropertyData[]>(cached?.featured || []);
+  const [recentProperties, setRecentProperties] = useState<PropertyData[]>(cached?.recent || []);
   const { blockedIds } = useBlockedUserIds();
   const blockedSet = useMemo(() => new Set(blockedIds), [blockedIds]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState<string | null>(null);
-
-  // Add cache to prevent unnecessary refetches
-  const cacheRef = useRef<{
-    data: PropertyData[];
-    timestamp: number;
-    market: string;
-  } | null>(null);
   const CACHE_DURATION = 2 * 60 * 1000; // 2 minutes
 
   const fetchHomeProperties = useCallback(async (forceRefresh = false) => {
-    // Check cache first
-    if (!forceRefresh && cacheRef.current && cacheRef.current.market === market &&
-        Date.now() - cacheRef.current.timestamp < CACHE_DURATION) {
-      const cached = cacheRef.current.data;
-      const featured = cached.filter(p =>
-        p.category === 'premium' || p.category === 'luxury'
-      ).slice(0, 5);
-      const recent = cached.slice(0, 10);
-
-      setFeaturedProperties(featured);
-      setRecentProperties(recent);
+    const hit = homeCache[market];
+    if (!forceRefresh && hit && Date.now() - hit.timestamp < CACHE_DURATION) {
+      setFeaturedProperties(hit.featured);
+      setRecentProperties(hit.recent);
       setLoading(false);
       return;
     }
 
-    setLoading(true);
+    // With listings already on screen, refresh quietly behind them.
+    if (!hit) setLoading(true);
     setError(null);
 
     try {
@@ -827,13 +820,7 @@ export function useHomeProperties(market: 'properties' | 'stays' = 'properties')
         } : undefined,
       }));
 
-      // Cache the combined results
-      const allProperties = [...transformedFeatured, ...transformedRecent];
-      cacheRef.current = {
-        data: allProperties,
-        timestamp: Date.now(),
-        market
-      };
+      homeCache[market] = { featured: transformedFeatured, recent: transformedRecent, timestamp: Date.now() };
 
       setFeaturedProperties(transformedFeatured);
       setRecentProperties(transformedRecent);

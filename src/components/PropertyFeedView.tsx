@@ -1,4 +1,5 @@
 import { isListerRole } from '@/lib/identity'
+import { useSignInPrompt } from '@/hooks/useSignInPrompt'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useThemeMode } from '@/contexts/ThemeContext'
@@ -18,6 +19,7 @@ import { formatLastVerified, isAvailabilityStale } from '@/hooks/usePropertyAvai
 import VideoPlayer from './VideoPlayer'
 import './PropertyFeedView.css'
 
+const SLIDE_TRANSITION = 'transform 0.22s cubic-bezier(0.2, 0, 0, 1)'
 const RENDER_WINDOW = 2 // Only render properties within ±2 of current index
 
 const ACTION_BUTTON_STYLE: React.CSSProperties = {
@@ -73,9 +75,10 @@ function FeedActionRail({ property }: { property: PropertyData }) {
   const { isSaved, toggleSaved } = useSavedProperty(user?.id, property.id)
   const { shareProperty } = useShare()
 
-  const requireAuth = () => {
+  const promptSignIn = useSignInPrompt()
+  const requireAuth = (message: string) => {
     if (user) return true
-    navigate('/auth/login')
+    promptSignIn(message)
     return false
   }
   const stop = { onMouseDown: (e: React.MouseEvent) => e.stopPropagation(), onTouchStart: (e: React.TouchEvent) => e.stopPropagation() }
@@ -99,7 +102,7 @@ function FeedActionRail({ property }: { property: PropertyData }) {
 
       <button
         {...stop}
-        onClick={(e) => { e.stopPropagation(); if (requireAuth()) toggleLike() }}
+        onClick={(e) => { e.stopPropagation(); if (requireAuth(t('auth.signInPromptLike'))) toggleLike() }}
         style={ACTION_BUTTON_STYLE}
         aria-pressed={isLiked}
       >
@@ -111,7 +114,7 @@ function FeedActionRail({ property }: { property: PropertyData }) {
 
       <button
         {...stop}
-        onClick={(e) => { e.stopPropagation(); if (requireAuth()) toggleSaved() }}
+        onClick={(e) => { e.stopPropagation(); if (requireAuth(t('auth.signInPromptSave'))) toggleSaved() }}
         style={ACTION_BUTTON_STYLE}
         aria-pressed={isSaved}
         aria-label={saveLabel}
@@ -171,10 +174,13 @@ export default function PropertyFeedView({
   const isTransitioning = useRef<boolean>(false)
   const isDragging = useRef<boolean>(false)
   const wheelTimeout = useRef<NodeJS.Timeout | null>(null)
+  const wheelLocked = useRef(false)
+  const isTouching = useRef(false)
+  const wrapperRef = useRef<HTMLDivElement>(null)
 
   // Get media for a property (videos first, then images)
   const getPropertyMedia = useCallback((property: PropertyData) => {
-    const allMedia = property.images || []
+    const allMedia = [...(property.images || [])]
     if (property.image && !allMedia.includes(property.image)) {
       allMedia.unshift(property.image)
     }
@@ -300,8 +306,39 @@ export default function PropertyFeedView({
     }, 300)
   }, [currentProperty, currentMediaIndex, isCurrentVideo, currentMediaUrl])
 
+  // During a vertical drag the slides follow the pointer (set on the element directly,
+  // so no re-render per move). Past the first or last slide it only gives a little.
+  const dragFollow = () => {
+    const el = wrapperRef.current
+    if (!el || isTransitioning.current) return
+    const dx = touchEndX.current - touchStartX.current
+    const dy = touchEndY.current - touchStartY.current
+    if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) return
+    const atEdge = (dy > 0 && currentPropertyIndex <= 0) || (dy < 0 && currentPropertyIndex >= properties.length - 1)
+    el.style.transition = 'none'
+    el.style.transform = `translateY(calc(-${currentPropertyIndex * 100}% + ${atEdge ? dy * 0.25 : dy}px))`
+  }
+  // Back to the slide React has; if the index changes, React's render moves it on.
+  const settle = () => {
+    const el = wrapperRef.current
+    if (!el) return
+    el.style.transition = SLIDE_TRANSITION
+    el.style.transform = `translateY(-${currentPropertyIndex * 100}%)`
+  }
+
+  useEffect(() => {
+    const up = () => {
+      if (!isDragging.current) return
+      isDragging.current = false
+      handleSwipeEnd()
+    }
+    window.addEventListener('mouseup', up)
+    return () => window.removeEventListener('mouseup', up)
+  })
+
   // Touch handlers for 2D swipe detection
   const handleTouchStart = (e: React.TouchEvent) => {
+    isTouching.current = true
     touchStartX.current = e.touches[0].clientX
     touchStartY.current = e.touches[0].clientY
     touchEndX.current = e.touches[0].clientX
@@ -309,11 +346,17 @@ export default function PropertyFeedView({
   }
 
   const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isTouching.current) return
     touchEndX.current = e.touches[0].clientX
     touchEndY.current = e.touches[0].clientY
+    dragFollow()
   }
 
+  // Only a touch that started on the feed counts. The action rail stops touchstart,
+  // so tapping View used to replay the previous swipe when the finger lifted.
   const handleTouchEnd = () => {
+    if (!isTouching.current) return
+    isTouching.current = false
     handleSwipeEnd()
   }
 
@@ -330,6 +373,7 @@ export default function PropertyFeedView({
     if (!isDragging.current) return
     touchEndX.current = e.clientX
     touchEndY.current = e.clientY
+    dragFollow()
   }
 
   const handleMouseUp = () => {
@@ -341,14 +385,16 @@ export default function PropertyFeedView({
   const handleMouseLeave = () => {
     if (!isDragging.current) return
     isDragging.current = false
+    settle()
   }
 
   const handleSwipeEnd = () => {
+    settle()
     if (!containerRef.current) return
 
     const diffX = touchStartX.current - touchEndX.current
     const diffY = touchStartY.current - touchEndY.current
-    const threshold = 50 // Threshold for swipe detection
+    const threshold = 40 // Threshold for swipe detection
 
     // Determine if horizontal or vertical swipe is dominant
     const absDiffX = Math.abs(diffX)
@@ -421,24 +467,17 @@ export default function PropertyFeedView({
         e.preventDefault()
         e.stopPropagation()
         
-        // Prevent rapid scrolling
-        if (isTransitioning.current) return
-        
-        // Clear any pending wheel action
-        if (wheelTimeout.current) {
-          clearTimeout(wheelTimeout.current)
+        // Move straight away on the first notch, then ignore the rest of the same
+        // scroll (trackpads keep sending events) until it has been quiet briefly.
+        if (!wheelLocked.current) {
+          wheelLocked.current = true
+          if (e.deltaY > 0) goToNextProperty()
+          else goToPreviousProperty()
         }
-        
-        // Debounce wheel events to prevent rapid scrolling
+        if (wheelTimeout.current) clearTimeout(wheelTimeout.current)
         wheelTimeout.current = setTimeout(() => {
-          // Scroll down (positive deltaY) = next property
-          // Scroll up (negative deltaY) = previous property
-          if (e.deltaY > 0) {
-            goToNextProperty()
-          } else if (e.deltaY < 0) {
-            goToPreviousProperty()
-          }
-        }, 100)
+          wheelLocked.current = false
+        }, 180)
       }
     }
 
@@ -526,6 +565,9 @@ export default function PropertyFeedView({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => { isTouching.current = false; settle() }}
+      // A dragged photo would start the browser's own image drag and swallow the mouseup.
+      onDragStart={(e) => e.preventDefault()}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
@@ -535,7 +577,7 @@ export default function PropertyFeedView({
       {topRow}
 
       {/* Vertical Swiping Container - Properties */}
-      <div className="feed-properties-wrapper" style={{
+      <div ref={wrapperRef} className="feed-properties-wrapper" style={{
         position: 'absolute',
         top: 0,
         left: 0,
@@ -544,7 +586,8 @@ export default function PropertyFeedView({
         display: 'flex',
         flexDirection: 'column',
         transform: `translateY(-${currentPropertyIndex * 100}%)`,
-        transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+        transition: SLIDE_TRANSITION,
+        willChange: 'transform'
       }}>
         {properties.map((property, propIndex) => {
           const isInWindow = Math.abs(propIndex - currentPropertyIndex) <= RENDER_WINDOW

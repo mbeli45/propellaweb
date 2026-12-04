@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
+import { useSignInPrompt } from '@/hooks/useSignInPrompt'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ChevronLeft,
@@ -109,6 +110,7 @@ export default function PropertyDetail() {
   )
 
   const { isSaved, loading: savingProperty, toggleSaved } = useSavedProperty(user?.id, id)
+  const promptSignIn = useSignInPrompt()
   const { reviews: propertyReviews, averageRating, totalReviews: reviewsCount, loading: reviewsLoading } =
     usePropertyReviews(id || '')
   const isPropertyOwner = !!user?.id && user.id === property?.owner_id
@@ -188,7 +190,7 @@ export default function PropertyDetail() {
 
   const handleToggleSaved = useCallback(async () => {
     if (!user) {
-      navigate('/auth/login')
+      promptSignIn(t('auth.signInPromptSave'))
       return
     }
     const result = await toggleSaved()
@@ -196,7 +198,7 @@ export default function PropertyDetail() {
       setSaveError(t('saved.saveFailed'))
       setTimeout(() => setSaveError(null), 4000)
     }
-  }, [user, navigate, toggleSaved, t])
+  }, [user, promptSignIn, toggleSaved, t])
 
   const handleConfirmAvailability = useCallback(async () => {
     const result = await confirmAvailability()

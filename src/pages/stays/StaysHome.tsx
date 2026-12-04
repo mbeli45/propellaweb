@@ -80,7 +80,7 @@ export default function StaysHome({ mapPath }: { mapPath: string }) {
       return words.some((w) => hay.includes(w))
     })
   }, [stays, filtering, query, town, kind])
-  useFeedSignal(feed && results.length > 0)
+  useFeedSignal(feed && (results.length > 0 || loading))
 
   // What each stay has free for the picked dates and party: real "from" price,
   // rooms left, and full stays moved to the end of a list.
@@ -113,7 +113,8 @@ export default function StaysHome({ mapPath }: { mapPath: string }) {
     [navigate, stayQuery],
   )
 
-  if (feed && results.length > 0) {
+  // In feed mode, stay in the feed while stays load (it shows its own spinner).
+  if (feed && (results.length > 0 || loading)) {
     return (
       <div className="browse-feed">
         <PropertyFeedView

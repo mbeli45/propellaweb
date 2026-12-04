@@ -32,6 +32,11 @@
     "anonymous": "Anonyme"
   },
   "auth": {
+    "signInPromptTitle": "Connectez-vous pour continuer",
+    "signInPromptLike": "Connectez-vous pour aimer des annonces.",
+    "signInPromptSave": "Connectez-vous pour enregistrer des annonces et les retrouver plus tard.",
+    "signInPromptBook": "Connectez-vous pour réserver ou demander une visite.",
+    "notNow": "Plus tard",
     "login": "Connexion",
     "signup": "S'inscrire",
     "logout": "Déconnexion",
