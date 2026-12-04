@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useThemeMode } from '@/contexts/ThemeContext'
 import { useLanguage } from '@/contexts/I18nContext'
+import { LanguageToggle } from '@/components/auth/LanguageToggle'
 import { getColors } from '@/constants/Colors'
 import { ChevronLeft, Eye, EyeOff, Mail, Lock, LogIn, CheckCircle, XCircle } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
@@ -109,6 +110,7 @@ export default function Login() {
       <div className="auth-scroll-content">
         {/* Header */}
         <div className="auth-header">
+          <div className="auth-header-row">
           <button
             onClick={() => navigate(-1)}
             className="auth-back-button"
@@ -118,6 +120,8 @@ export default function Login() {
           >
             <ChevronLeft size={20} color={Colors.neutral[700]} />
           </button>
+          <LanguageToggle />
+          </div>
 
           <div className="auth-logo-container">
             <div

@@ -713,3 +713,10 @@
 .auth-signup-page .auth-terms-text { text-align: left; }
 .auth-signup-page .auth-primary-button { border-radius: 14px; min-height: 52px; }
 .auth-signup-page .auth-google-button { border-radius: 14px; }
+
+/* Back button on the left, English | Français on the right. */
+.auth-header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.auth-header-row .auth-back-button { margin-bottom: 0; }
+.auth-signup-top { grid-template-columns: 40px 1fr auto; column-gap: 12px; }
+.auth-signup-brand { justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.auth-signup-brand .choose-role-step { justify-self: auto; }

@@ -1,0 +1,15 @@
+/* Plain text switch, no button look. */
+.lang-toggle { display: inline-flex; align-items: center; font-size: 14px; white-space: nowrap; }
+.lang-toggle-item { display: inline-flex; align-items: center; }
+.lang-toggle-sep { margin: 0 8px; color: var(--color-neutral-300, #d1d5db); }
+.lang-toggle button {
+  appearance: none; background: none; border: 0; padding: 4px 0; margin: 0;
+  font: inherit; font-weight: 500; color: var(--color-neutral-500, #6b7280); cursor: pointer;
+}
+.lang-toggle button:hover { color: var(--color-neutral-800, #1f2937); text-decoration: underline; text-underline-offset: 3px; }
+.lang-toggle button.is-active { font-weight: 600; color: var(--color-neutral-900, #111827); cursor: default; text-decoration: none; }
+.lang-toggle button:focus-visible { outline: 2px solid var(--color-primary-300, #66a5ff); outline-offset: 2px; border-radius: 4px; }
+[data-theme="dark"] .lang-toggle button, .dark .lang-toggle button { color: #94a3b8; }
+[data-theme="dark"] .lang-toggle button:hover, .dark .lang-toggle button:hover { color: #e2e8f0; }
+[data-theme="dark"] .lang-toggle button.is-active, .dark .lang-toggle button.is-active { color: #f8fafc; }
+[data-theme="dark"] .lang-toggle-sep, .dark .lang-toggle-sep { color: #475569; }

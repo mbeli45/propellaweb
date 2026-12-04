@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useThemeMode } from '@/contexts/ThemeContext'
 import { useLanguage } from '@/contexts/I18nContext'
+import { LanguageToggle } from '@/components/auth/LanguageToggle'
 import { getColors } from '@/constants/Colors'
 import { ChevronLeft, Eye, EyeOff, CheckCircle, XCircle, User, Mail, Lock } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
@@ -167,15 +168,18 @@ export default function Signup() {
     <div className="choose-role auth-signup-page">
       <div className="choose-role-inner">
         {/* Same top row as step 1 (/auth/start), so the two steps read as one flow. */}
-        <div className="choose-role-top">
+        <div className="choose-role-top auth-signup-top">
           <button type="button" className="choose-role-back" onClick={() => navigate(-1)} aria-label={t('common.back', 'Back')}>
             <ChevronLeft size={20} />
           </button>
-          <Link to="/" className="choose-role-brand">
-            <img src="/app-icon.png" alt="" />
-            <span>Propella</span>
-          </Link>
-          <span className="choose-role-step">{t('chooseRole.step2')}</span>
+          <div className="auth-signup-brand">
+            <Link to="/" className="choose-role-brand">
+              <img src="/app-icon.png" alt="" />
+              <span>Propella</span>
+            </Link>
+            <span className="choose-role-step">{t('chooseRole.step2')}</span>
+          </div>
+          <LanguageToggle />
         </div>
         <h1 className="choose-role-title">{t('signup.createAccount')}</h1>
         <p className="choose-role-subtitle">{t('signup.joinPropella')}</p>
