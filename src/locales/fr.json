@@ -1931,6 +1931,8 @@
     "approvedBody": "Votre identité a été vérifiée et approuvée. Vos annonces disponibles sont visibles par les clients."
   },
   "stays": {
+    "sleeps_one": "{{count}} personne",
+    "sleeps_other": "{{count}} personnes",
     "units": {
       "kinds": {
         "house": "Maison ou villa",

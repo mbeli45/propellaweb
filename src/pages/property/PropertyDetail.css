@@ -322,7 +322,8 @@
 @media (max-width: 899px) {
   .property-detail .property-summary { border: 0; border-radius: 0; margin: 0; padding: 16px 16px 0; }
   .property-detail .property-header { padding: 16px !important; }
-  .property-detail .property-header h1 { font-size: 19px !important; }
+  /* The full title is just below; the bar keeps one line next to Share, Report and Block. */
+  .property-detail .property-header h1 { font-size: 19px !important; white-space: nowrap !important; overflow-wrap: normal; min-width: 0; }
 }
 
 /* ---- Property details: data-backed summary (design language) ---- */

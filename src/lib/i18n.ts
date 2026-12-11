@@ -45,7 +45,7 @@ i18n
         translation: fr
       }
     },
-    lng: 'en', // Set default language to English
+    // No `lng` here: it would override the detector, so a saved French choice was lost on every reload.
     fallbackLng: 'en',
     debug: false,
     

@@ -40,3 +40,7 @@ dist-ssr
 
 # Local validation tools, previews and logs
 .tmp/
+
+# Demo / how-to video tooling and renders (local only)
+scripts/howto-shorts/
+scripts/stays-demo/

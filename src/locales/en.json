@@ -1938,6 +1938,8 @@
     "approvedBody": "Your identity has been reviewed and approved. Your available listings can be seen by clients."
   },
   "stays": {
+    "sleeps_one": "Sleeps {{count}}",
+    "sleeps_other": "Sleeps {{count}}",
     "units": {
       "kinds": {
         "house": "House or villa",

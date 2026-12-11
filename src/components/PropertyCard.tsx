@@ -9,7 +9,7 @@ import { calculateRentPrices, formatPrice as formatPriceUtil } from '@/utils/sha
 import { useShare } from '@/hooks/useShare'
 import { isVideoUrl } from '@/utils/videoUtils'
 import { formatLastVerified, isAvailabilityStale } from '@/hooks/usePropertyAvailability'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@/contexts/AuthContext'
 import { isReservedByViewer } from '@/lib/propertyVisibility'
 import { AMENITY_ICONS } from '@/components/stays/StayUI'
 import './PropertyCard.css'
