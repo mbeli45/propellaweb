@@ -96,21 +96,6 @@
   padding: 24px;
 }
 
-/* Security Badge */
-.reservation-security-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  margin-bottom: 20px;
-}
-
-.reservation-security-badge span {
-  font-size: 14px;
-  font-weight: 600;
-}
-
 /* Property Info */
 .reservation-property-info {
   padding: 16px;

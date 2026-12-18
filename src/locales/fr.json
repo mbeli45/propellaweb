@@ -524,7 +524,6 @@
     "previewCounter": "{{current}}/{{total}}"
   },
   "messages": {
-    "escrowProtection": "Protection escrow de bout en bout",
     "title": "Messages",
     "chat": "Chat",
     "newMessage": "Nouveau message",
@@ -944,7 +943,6 @@
     "commissionAmount": "Montant de commission",
     "platformFee": "Frais de plateforme : 30%",
     "agentReceives": "L'agent reçoit : 70%",
-    "fundsHeldInEscrow": "Fonds détenus en fiducie jusqu'à confirmation",
     "mtnMobileMoney": "MTN Mobile Money",
     "orangeMoney": "Orange Money",
     "payCommission": "Payer la commission",
@@ -954,9 +952,6 @@
     "agentCommissionPayment": "Paiement de commission d'agent",
     "youCanAlwaysPayLater": "Vous pouvez toujours payer la commission plus tard depuis votre page de réservations",
     "back": "Retour",
-    "platformFee30": "Frais de plateforme : 30% • L'agent reçoit : 70% • Fonds détenus en fiducie jusqu'à confirmation",
-    "escrowProtection": "Protection d'escrow :",
-    "escrowDescription": "Votre argent est détenu en toute sécurité jusqu'à confirmation du service",
     "safetyPeriod": "Période de sécurité de 48 heures :",
     "safetyDescription": "L'agent ne reçoit le paiement qu'après confirmation",
     "disputeResolution": "Résolution des litiges :",
@@ -970,7 +965,6 @@
     "all": "Tous",
     "totalAmount": "Montant total",
     "agentAmount": "Montant de l'agent (70%)",
-    "escrowProtected": "Protégé par escrow",
     "noCommissionPayments": "Aucun paiement de commission",
     "loadingCommissionPayments": "Chargement des paiements de commission..."
   },
@@ -1096,8 +1090,6 @@
     "messageToVisit": "Écrire à l'agent pour planifier une visite"
   },
   "reservationModal": {
-    "securePlatformPayment": "Paiement sécurisé de plateforme avec protection d'escrow",
-    "escrowProtection": "Protection d'escrow : Votre argent est détenu en toute sécurité jusqu'à confirmation du service",
     "safetyPeriod": "Période de sécurité de 48 heures : L'agent ne reçoit le paiement qu'après confirmation",
     "disputeResolution": "Résolution des litiges : Nous gérons équitablement tout litige de paiement",
     "transactionRecords": "Registres de transactions : Reçus numériques et historique des paiements",
@@ -1772,13 +1764,10 @@
     "myListings": "Mes annonces"
   },
   "commissionPayment": {
-    "securePlatformPayment": "Paiement sécurisé de plateforme avec protection d'escrow",
     "importantNotice": "Avis important",
     "agentMayAsk": "L'agent peut vous demander de payer sa commission directement. Pour votre protection, nous recommandons fortement de payer via notre plateforme sécurisée.",
     "visitDate": "Date de visite : {{date}}",
     "whyPayThroughPlatform": "Pourquoi payer via notre plateforme ?",
-    "escrowProtection": "Protection d'escrow :",
-    "escrowDescription": "Votre argent est détenu en toute sécurité jusqu'à confirmation du service",
     "safetyPeriod": "Période de sécurité de 48 heures :",
     "safetyDescription": "L'agent ne reçoit le paiement qu'après confirmation",
     "disputeResolution": "Résolution des litiges :",
@@ -1816,7 +1805,6 @@
     "totalAmount": "Montant total",
     "platformFee": "Frais de plateforme (30%)",
     "agentAmount": "Montant agent (70%)",
-    "escrowProtected": "Protégé par escrow",
     "noCommissionPayments": "Aucun paiement de commission"
   },
   "payment": {

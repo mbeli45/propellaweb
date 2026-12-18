@@ -340,18 +340,6 @@ export default function UserCommissions() {
                   </div>
                 </div>
 
-                {payment.escrow_status === 'holding' && (
-                  <div style={{
-                    marginTop: '12px',
-                    padding: '12px',
-                    backgroundColor: Colors.primary[50],
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    color: Colors.primary[700]
-                  }}>
-                    {t('commissions.escrowProtected')}
-                  </div>
-                )}
               </div>
             ))}
           </div>

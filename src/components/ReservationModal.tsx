@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { X, CreditCard, Shield, AlertCircle, Check } from 'lucide-react'
+import { X, CreditCard, AlertCircle, Check } from 'lucide-react'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useBottomSheet } from '@/contexts/BottomSheetContext'
 import { getColors } from '@/constants/Colors'
@@ -125,14 +125,6 @@ export default function ReservationModal({
 
         {/* Content */}
         <div className="reservation-modal-scroll">
-          {/* Security Badge */}
-          <div className="reservation-security-badge" style={{ backgroundColor: Colors.success[50] }}>
-            <Shield size={20} color={Colors.success[600]} />
-            <span style={{ color: Colors.success[700] }}>
-              {t('reservationModal.securePlatformPayment')}
-            </span>
-          </div>
-
           {/* Property Info */}
           <div className="reservation-property-info" style={{ backgroundColor: Colors.neutral[50] }}>
             <h4 style={{ color: Colors.neutral[900] }}>{propertyTitle}</h4>
@@ -272,11 +264,11 @@ export default function ReservationModal({
           )}
 
           {/* Info Note */}
-          <div className="reservation-info-note" style={{ backgroundColor: Colors.primary[50] }}>
-            <p style={{ color: Colors.primary[700] }}>
-              {note || t('reservationModal.securePlatformPayment')}
-            </p>
-          </div>
+          {!!note && (
+            <div className="reservation-info-note" style={{ backgroundColor: Colors.primary[50] }}>
+              <p style={{ color: Colors.primary[700] }}>{note}</p>
+            </div>
+          )}
         </div>
 
         {/* Footer */}

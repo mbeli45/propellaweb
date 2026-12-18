@@ -529,7 +529,6 @@
     "addMediaButton": "Add Photos & Videos"
   },
   "messages": {
-    "escrowProtection": "End-to-End Escrow Protection",
     "title": "Messages",
     "chat": "Chat",
     "newMessage": "New Message",
@@ -949,7 +948,6 @@
     "commissionAmount": "Commission Amount",
     "platformFee": "Platform fee: 30%",
     "agentReceives": "Agent receives: 70%",
-    "fundsHeldInEscrow": "Funds held in escrow until confirmed",
     "mtnMobileMoney": "MTN Mobile Money",
     "orangeMoney": "Orange Money",
     "payCommission": "Pay Commission",
@@ -959,9 +957,6 @@
     "agentCommissionPayment": "Agent Commission Payment",
     "youCanAlwaysPayLater": "You can always pay the commission later from your reservations page",
     "back": "Back",
-    "platformFee30": "Platform fee: 30% • Agent receives: 70% • Funds held in escrow until confirmed",
-    "escrowProtection": "Escrow Protection:",
-    "escrowDescription": "Your money is held securely until service is confirmed",
     "safetyPeriod": "48-Hour Safety Period:",
     "safetyDescription": "Agent receives payment only after confirmation",
     "disputeResolution": "Dispute Resolution:",
@@ -975,7 +970,6 @@
     "all": "All",
     "totalAmount": "Total Amount",
     "agentAmount": "Agent Amount (70%)",
-    "escrowProtected": "Escrow Protected",
     "noCommissionPayments": "No Commission Payments",
     "loadingCommissionPayments": "Loading commission payments..."
   },
@@ -1101,8 +1095,6 @@
     "messageToVisit": "Message agent to schedule a visit"
   },
   "reservationModal": {
-    "securePlatformPayment": "Secure Platform Payment with Escrow Protection",
-    "escrowProtection": "Escrow Protection: Your money is held securely until service is confirmed",
     "safetyPeriod": "48-Hour Safety Period: Agent receives payment only after confirmation",
     "disputeResolution": "Dispute Resolution: We handle any payment disputes fairly",
     "transactionRecords": "Transaction Records: Digital receipts and payment history",
@@ -1678,13 +1670,10 @@
     "myListings": "My listings"
   },
   "commissionPayment": {
-    "securePlatformPayment": "Secure Platform Payment with Escrow Protection",
     "importantNotice": "Important Notice",
     "agentMayAsk": "The agent may ask you to pay their commission directly. For your protection, we strongly recommend paying through our secure platform instead.",
     "visitDate": "Visit Date: {{date}}",
     "whyPayThroughPlatform": "Why Pay Through Our Platform?",
-    "escrowProtection": "Escrow Protection:",
-    "escrowDescription": "Your money is held securely until service is confirmed",
     "safetyPeriod": "48-Hour Safety Period:",
     "safetyDescription": "Agent receives payment only after confirmation",
     "disputeResolution": "Dispute Resolution:",
@@ -1821,7 +1810,6 @@
     "totalAmount": "Total Amount",
     "platformFee": "Platform Fee (30%)",
     "agentAmount": "Agent Amount (70%)",
-    "escrowProtected": "Escrow Protected",
     "noCommissionPayments": "No Commission Payments"
   },
   "payment": {
