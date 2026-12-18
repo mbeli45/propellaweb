@@ -1,5 +1,5 @@
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode, useSyncExternalStore } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight, Compass, List, MapPin, Play, RectangleHorizontal, Search, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, List, MapPin, Play, RectangleHorizontal, Search, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton'
 import { CardShape, RowShape } from '@/components/skeletons/PropertyCardSkeleton'
 import './Browse.css'
@@ -7,7 +7,7 @@ import './Browse.css'
 /**
  * Shared pieces of the Home browse layout, used by both Properties and Stays:
  * one search pill, a slim row of icon tabs, sideways rails, and a floating
- * Explore · Map pill so the header stays quiet.
+ * Map pill so the header stays quiet.
  */
 
 export interface BrowseTab<K extends string> {
@@ -68,8 +68,6 @@ export function SearchPill({
   moreLabel,
   picks,
   picksLabel,
-  onExplore,
-  exploreLabel,
   onFilters,
   filterCount = 0,
 }: {
@@ -88,9 +86,6 @@ export function SearchPill({
   /** Towns offered as one-tap picks while the field is focused and empty. */
   picks?: { label: string; active?: boolean; onPick: () => void }[]
   picksLabel?: string
-  /** Small screens: a compass in the pill that opens the Explore page. */
-  onExplore?: () => void
-  exploreLabel?: string
   /** When set, the filter button opens the filter sheet (with a count badge) instead of the extra fields. */
   onFilters?: () => void
   /** Active filters, shown as a badge on the filter button. */
@@ -127,11 +122,6 @@ export function SearchPill({
           )}
         </span>
       </label>
-      {onExplore && (
-        <button type="button" className="browse-search-explore" onClick={onExplore} aria-label={exploreLabel} title={exploreLabel}>
-          <Compass size={18} />
-        </button>
-      )}
       {onFilters ? (
         <button
           type="button"

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BedDouble, Building2, ChevronRight, Compass, Home, Hotel, LayoutGrid, Map as MapIcon, TreePine } from 'lucide-react'
+import { BedDouble, Building2, ChevronRight, Home, Hotel, LayoutGrid, Map as MapIcon, TreePine } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useMarket } from '@/contexts/MarketContext'
@@ -250,7 +250,6 @@ export default function StaysHome({ mapPath }: { mapPath: string }) {
 
       <FloatingActions
         actions={[
-          ...(results.length > 0 ? [{ key: 'explore', label: t('browse.explore'), Icon: Compass, onClick: () => setFeed(true) }] : []),
           { key: 'map', label: t('browse.map'), Icon: MapIcon, onClick: () => navigate(mapPath) },
         ]}
       />

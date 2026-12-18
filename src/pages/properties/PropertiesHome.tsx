@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowUpDown, Compass, Key, LandPlot, LayoutGrid, Map as MapIcon, SearchX, SlidersHorizontal, Star, Tag, User as UserIcon, X } from 'lucide-react'
+import { ArrowUpDown, Key, LandPlot, LayoutGrid, Map as MapIcon, SearchX, SlidersHorizontal, Star, Tag, User as UserIcon, X } from 'lucide-react'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useHomeProperties } from '@/hooks/useProperties'
 import { useSearch, type SearchMode, type SearchSort } from '@/hooks/useSearch'
@@ -417,8 +417,6 @@ export default function PropertiesHome({ basePath, showAgents = false }: { baseP
         <SearchPill
           picks={POPULAR_TOWNS.map((town) => ({ label: town, onPick: () => openTown(town) }))}
           picksLabel={t('browse.where')}
-          onExplore={() => navigate(`${basePath}/explore`)}
-          exploreLabel={t('browse.explore')}
           whereLabel={t('browse.where')}
           value={where}
           onChange={setWhere}
@@ -439,7 +437,6 @@ export default function PropertiesHome({ basePath, showAgents = false }: { baseP
 
       <FloatingActions
         actions={[
-          { key: 'explore', label: t('browse.explore'), Icon: Compass, onClick: () => setViewMode('feed') },
           { key: 'map', label: t('browse.map'), Icon: MapIcon, onClick: openMap },
         ]}
       />
