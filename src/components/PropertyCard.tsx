@@ -42,6 +42,8 @@ export interface PropertyData {
   advance_months_min?: number
   advance_months_max?: number
   rent_period?: 'monthly' | 'yearly' | null
+  /** Sale listings: the seller's land title status, as they state it. */
+  land_title?: 'titre_foncier' | 'in_progress' | 'none' | string | null
   /** Stays only. */
   stay_kind?: string | null
   check_in_time?: string | null

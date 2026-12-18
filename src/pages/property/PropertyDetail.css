@@ -450,3 +450,9 @@
   .property-detail .pd-price-card { background: var(--color-neutral-50, #f9fafb); }
 }
 @media (min-width: 1440px) { .property-detail { max-width: 1200px; } }
+
+/* Sale listings: land title, as the seller states it. */
+.pd-land-title { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.pd-land-title svg { flex-shrink: 0; margin-top: 2px; }
+.pd-land-title-text { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-neutral-900); }
+.pd-land-title-note { font-size: 12px; line-height: 16px; color: var(--color-neutral-600); }

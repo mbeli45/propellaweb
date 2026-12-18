@@ -22,6 +22,7 @@ import {
   CalendarClock,
   Navigation,
   Phone,
+  FileText,
 } from 'lucide-react'
 import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useThemeMode } from '@/contexts/ThemeContext'
@@ -52,6 +53,9 @@ import PropertyCard from '@/components/PropertyCard'
 import VideoThumbnail from '@/components/VideoThumbnail'
 import ReservationModal, { PAYMENT_MIN_WAIT_SECONDS } from '@/components/ReservationModal'
 import VideoPlayer from '@/components/VideoPlayer'
+import VisitDateSheet, { type VisitChoice } from '@/components/VisitDateSheet'
+import ListingQuestions from '@/components/listing/ListingQuestions'
+import { VISIT_SLOTS, slotRange } from '@/lib/visitSlots'
 import SEO from '@/components/SEO'
 import './PropertyDetail.css'
 import { PropertyDetailSkeleton, ListItemSkeleton } from '@/components/skeletons'
@@ -121,6 +125,9 @@ export default function PropertyDetail() {
   } = usePropertyAvailability(id, property?.owner_id, property?.availability_confirmed_at)
   const [currentMediaIndex, setCurrentMediaIndex] = useState(0)
   const [showReservationModal, setShowReservationModal] = useState(false)
+  // Step 1 of a site visit: the day and part of the day, chosen before paying.
+  const [showVisitDate, setShowVisitDate] = useState(false)
+  const [visitChoice, setVisitChoice] = useState<VisitChoice | null>(null)
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null)
   const [phoneNumber, setPhoneNumber] = useState('')
   const [waitingForPayment, setWaitingForPayment] = useState(false)
@@ -185,8 +192,12 @@ export default function PropertyDetail() {
       navigate('/auth/login')
       return
     }
-    setShowReservationModal(true)
+    // Pick the day and time first; payment opens from that sheet.
+    setShowVisitDate(true)
   }, [user, navigate])
+
+  // Stable so the sheet's Escape listener isn't re-added on every render.
+  const closeVisitDate = useCallback(() => setShowVisitDate(false), [])
 
   const handleToggleSaved = useCallback(async () => {
     if (!user) {
@@ -255,18 +266,21 @@ export default function PropertyDetail() {
     // promotes it to `confirmed`; failed outcomes flip it to `cancelled`.
     let pendingReservationId: string | null = null
 
+    // The day and slot the visitor picked in step 1.
+    const slot = VISIT_SLOTS.find((x) => x.key === visitChoice?.slot)
+    if (!visitChoice || !slot) {
+      setPaymentMessage(t('visitBooking.pickBoth'))
+      return
+    }
+
     try {
       setWaitingForPayment(true)
       setPaymentMessage(t('buttons.processing'))
 
-      const today = new Date()
-      const reservationDate = new Date(today)
-      reservationDate.setDate(today.getDate() + 1)
-
       const pendingReservation = await createReservation(
         property.id,
-        reservationDate.toISOString().split('T')[0],
-        null,
+        visitChoice.date,
+        `${slot.start}:00`,
         {
           referral_deal_id: searchParams.get('deal') || undefined,
           status: 'pending',
@@ -413,6 +427,15 @@ export default function PropertyDetail() {
       { replace: true },
     )
   const scrollToRooms = () => document.getElementById('stay-rooms')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+  // "Tue 16 Dec · 08:00–12:00" for the payment step.
+  const visitSummary = (() => {
+    const slot = VISIT_SLOTS.find((x) => x.key === visitChoice?.slot)
+    if (!visitChoice || !slot) return undefined
+    const [y, m, d] = visitChoice.date.split('-').map(Number)
+    const day = new Date(y, m - 1, d).toLocaleDateString(currentLanguage === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+    return `${day} · ${slotRange(slot)}`
+  })()
 
   if (loading) {
     return <PropertyDetailSkeleton />
@@ -798,7 +821,23 @@ export default function PropertyDetail() {
               )}
             </>
           ) : (
-            <div className="pd-price">{formatPrice(property.price)}</div>
+            <>
+              <div className="pd-price">{formatPrice(property.price)}</div>
+              {/* Sale listings: land title as the seller states it (not checked by us). */}
+              {property.type === 'sale' && !!property.land_title && (
+                <div className="pd-land-title">
+                  <FileText
+                    size={16}
+                    color={property.land_title === 'titre_foncier' ? Colors.success[600] : Colors.neutral[600]}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <div className="pd-land-title-text">{t(`landTitle.status.${property.land_title}`)}</div>
+                    <div className="pd-land-title-note">{t('landTitle.statedBySeller')}</div>
+                  </div>
+                </div>
+              )}
+            </>
           )}
           <div className="pd-divider" />
           {/* Availability freshness. Clients see when the listing was last
@@ -1120,7 +1159,15 @@ export default function PropertyDetail() {
                   </button>
                 </div>
               ) : (
-                <p className="pd-hint">{t('propertyDetails.bookToContact')}</p>
+                // Before a paid visit: no chat, but fixed questions with fixed answers.
+                <>
+                  <p className="pd-hint">{t('propertyDetails.bookToContact')}</p>
+                  <ListingQuestions
+                    propertyId={property.id}
+                    userId={user?.id}
+                    availabilityConfirmedAt={availabilityConfirmedAt}
+                  />
+                </>
               )
             )}
           </div>
@@ -1320,8 +1367,27 @@ export default function PropertyDetail() {
         </div>
       )}
 
+      {/* Site visit, step 1: day and time. */}
+      {showVisitDate && (
+        <VisitDateSheet
+          title={property.title}
+          place={property.location || undefined}
+          photo={images[0]}
+          fee={formatPrice(totalFee)}
+          initial={visitChoice}
+          onClose={closeVisitDate}
+          onContinue={(choice) => {
+            setVisitChoice(choice)
+            setShowVisitDate(false)
+            // Step 2: pay.
+            setShowReservationModal(true)
+          }}
+        />
+      )}
+
       {/* Reservation Modal */}
       <ReservationModal
+        summary={visitSummary}
         visible={showReservationModal}
         onClose={closeModal}
         onConfirm={handleConfirmReservation}

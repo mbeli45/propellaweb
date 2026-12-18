@@ -732,6 +732,7 @@ export type Database = {
           images: string[] | null
           is_featured: boolean | null
           kitchen: number | null
+          land_title: string | null
           last_viewed_at: string | null
           latitude: number | null
           location: string
@@ -776,6 +777,7 @@ export type Database = {
           images?: string[] | null
           is_featured?: boolean | null
           kitchen?: number | null
+          land_title?: string | null
           last_viewed_at?: string | null
           latitude?: number | null
           location: string
@@ -819,6 +821,7 @@ export type Database = {
           images?: string[] | null
           is_featured?: boolean | null
           kitchen?: number | null
+          land_title?: string | null
           last_viewed_at?: string | null
           latitude?: number | null
           location?: string

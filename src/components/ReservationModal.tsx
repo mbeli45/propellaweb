@@ -38,6 +38,8 @@ interface ReservationModalProps {
   title?: string
   amountLabel?: string
   note?: string
+  /** The visit day and time chosen in step 1, e.g. "Tue 16 Dec · 08:00–12:00". */
+  summary?: string
 }
 
 export default function ReservationModal({
@@ -57,6 +59,7 @@ export default function ReservationModal({
   title,
   amountLabel,
   note,
+  summary,
 }: ReservationModalProps) {
   const { colorScheme } = useThemeMode()
   const Colors = getColors(colorScheme)
@@ -133,6 +136,9 @@ export default function ReservationModal({
           {/* Property Info */}
           <div className="reservation-property-info" style={{ backgroundColor: Colors.neutral[50] }}>
             <h4 style={{ color: Colors.neutral[900] }}>{propertyTitle}</h4>
+            {!!summary && (
+              <p style={{ margin: '4px 0 0', fontSize: 14, fontWeight: 600, color: Colors.primary[700] }}>{summary}</p>
+            )}
             <div className="reservation-fee-breakdown">
               <div className="fee-row">
                 <span style={{ color: Colors.neutral[600] }}>{amountLabel || t('propertyDetails.reservationFee')}</span>

@@ -2455,5 +2455,85 @@
       "deposit": "Payé dans l'app"
     },
     "step2": "Étape 2 sur 2"
+  },
+  "visitBooking": {
+    "step1": "Étape 1 sur 2",
+    "whenTitle": "Quand pouvez-vous visiter ?",
+    "day": "Jour",
+    "time": "Heure",
+    "slots": {
+      "morning": "Matin",
+      "afternoon": "Après-midi",
+      "evening": "Soir"
+    },
+    "agreeHour": "Vous fixez l’heure exacte avec l’agent dans la discussion après la réservation.",
+    "continue": "Continuer vers le paiement",
+    "nextPay": "Ensuite : paiement par MTN Mobile Money ou Orange Money.",
+    "pickBoth": "Choisissez un jour et une heure pour continuer."
+  },
+  "visitTime": {
+    "confirm": "Confirmer l’heure",
+    "suggest": "Proposer une heure",
+    "accept": "Accepter l’heure",
+    "suggestTitle": "Proposer un autre moment",
+    "send": "Envoyer ce moment",
+    "sendNote": "L’autre partie doit l’accepter. Fixez l’heure exacte dans la discussion.",
+    "agreed": "Moment convenu",
+    "proposedByVisitor": "Proposé par le visiteur",
+    "youSuggested": "Vous avez proposé",
+    "youProposed": "Vous avez proposé",
+    "agentSuggested": "Proposé par l’agent",
+    "agentHint": "Confirmez ce moment, ou proposez-en un autre qui vous convient.",
+    "waitingVisitor": "En attente de l’accord du visiteur sur votre proposition.",
+    "visitorHint": "L’agent a proposé ce moment. Acceptez-le, ou proposez-en un autre.",
+    "waitingAgent": "En attente de la confirmation de l’agent.",
+    "failed": "Impossible de modifier le moment de la visite. Réessayez."
+  },
+  "listingQuestions": {
+    "ask": "Poser une question",
+    "title": "Demander à l’agent",
+    "howItWorks": "Choisissez une question. L’agent répond en un geste. Vous pouvez encore poser {{n}} question(s) sur cette annonce.",
+    "note": "Pour discuter directement avec l’agent, réservez une visite. La discussion s’ouvre après la réservation.",
+    "signIn": "Connectez-vous pour poser une question à l’agent sur cette annonce.",
+    "availableToday": "Le propriétaire a confirmé aujourd’hui que le bien est toujours disponible.",
+    "availableDaysAgo": "Le propriétaire a confirmé il y a {{days}} jours que le bien est toujours disponible.",
+    "waiting": "En attente de la réponse de l’agent",
+    "agent": "Agent :",
+    "sending": "Envoi…",
+    "failed": "Impossible d’envoyer votre question. Réessayez.",
+    "q": {
+      "available": "Est-ce toujours disponible ?",
+      "advance": "Puis-je payer moins de mois d’avance ?",
+      "utilities": "L’eau et l’électricité sont-elles incluses ?",
+      "furnished": "Est-ce meublé ?",
+      "parking": "Y a-t-il un parking ?",
+      "visit_week": "Puis-je visiter cette semaine ?"
+    },
+    "a": {
+      "yes": "Oui",
+      "no": "Non",
+      "at_visit": "Demandez-moi pendant la visite"
+    },
+    "ownerTitle": "Questions des visiteurs",
+    "ownerHint": "Répondez en un geste. Les visiteurs peuvent vous écrire après avoir réservé une visite.",
+    "yourListing": "Votre annonce",
+    "aVisitor": "un visiteur",
+    "askedBy": "Posée par {{name}}"
+  },
+  "landTitle": {
+    "label": "Titre foncier",
+    "formHint": "Les acheteurs le voient sur l'annonce, tel que vous l'indiquez.",
+    "required": "Indiquez s'il existe un titre foncier.",
+    "options": {
+      "titre_foncier": "Titre foncier",
+      "in_progress": "En cours",
+      "none": "Aucun titre"
+    },
+    "status": {
+      "titre_foncier": "Titre foncier disponible",
+      "in_progress": "Titre foncier en cours",
+      "none": "Pas de titre foncier"
+    },
+    "statedBySeller": "Selon le vendeur. Vérifiez les documents avant de payer."
   }
 }

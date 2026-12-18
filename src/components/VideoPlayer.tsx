@@ -86,6 +86,33 @@ export default function VideoPlayer({
     }
   }, [autoPlay, src])
 
+  // Like the app: a video only plays while it is on screen. Pause it when it is
+  // scrolled mostly out of view or the tab is hidden; the user resumes it.
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    const pause = () => { if (!video.paused) video.pause() }
+    const onVisibility = () => { if (document.visibilityState === 'hidden') pause() }
+    document.addEventListener('visibilitychange', onVisibility)
+    let observer: IntersectionObserver | null = null
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry || document.fullscreenElement) return
+          // On screen: 60% of the video shows, or it fills half the window (tall videos).
+          const fillsWindow = !!entry.rootBounds && entry.intersectionRect.height >= entry.rootBounds.height * 0.5
+          if (entry.intersectionRatio < 0.6 && !fillsWindow) pause()
+        },
+        { threshold: [0, 0.25, 0.6, 1] },
+      )
+      observer.observe(video)
+    }
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      observer?.disconnect()
+    }
+  }, [])
+
   useEffect(() => {
     if (isFullscreen) {
       const video = videoRef.current

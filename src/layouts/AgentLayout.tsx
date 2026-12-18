@@ -32,6 +32,7 @@ import Terms from '@/pages/profile/help/Terms'
 import { useAuth } from '@/contexts/AuthContext'
 import { isHostRole } from '@/lib/identity'
 import { useBadgeCounts } from '@/hooks/useBadgeCounts'
+import { useOpenQuestionCount } from '@/hooks/useOpenQuestionCount'
 import './Layout.css'
 
 export default function AgentLayout() {
@@ -41,6 +42,9 @@ export default function AgentLayout() {
 
   // Hosts (hotels, guest houses): stays dashboard first, no site-visit bookings or deals.
   const isHost = isHostRole(user?.role)
+  // Unanswered visitor questions are shown under Bookings, so they count towards its badge.
+  const openQuestions = useOpenQuestionCount(user?.id, !isHost)
+  const bookingsBadge = reservationBadgeCount + openQuestions
   const navItems = isHost ? [
     { path: '/agent', icon: BedDouble, label: 'stays.title', tabIcon: 'stays' as const },
     { path: '/agent/messages', icon: MessageSquareText, label: 'navigation.messages', tabIcon: 'messages' as const, badge: messageBadgeCount > 0 ? messageBadgeCount : undefined },
@@ -50,7 +54,7 @@ export default function AgentLayout() {
     { path: '/agent', icon: List, label: 'navigation.listings', tabIcon: 'listings' as const },
     // Deals live under the Bookings tab (switch inside the page); Wallet is sidebar-only, reached on phones
     // from Profile and Listings. The phone bottom bar keeps to 4 items.
-    { path: '/agent/reservations', icon: CalendarDays, label: 'navigation.bookings', tabIcon: 'reservations' as const, badge: reservationBadgeCount > 0 ? reservationBadgeCount : undefined, activePaths: ['/agent/deals'] },
+    { path: '/agent/reservations', icon: CalendarDays, label: 'navigation.bookings', tabIcon: 'reservations' as const, badge: bookingsBadge > 0 ? bookingsBadge : undefined, activePaths: ['/agent/deals'] },
     { path: '/agent/messages', icon: MessageSquareText, label: 'navigation.messages', tabIcon: 'messages' as const, badge: messageBadgeCount > 0 ? messageBadgeCount : undefined },
     { path: '/agent/wallet', icon: Wallet, label: 'navigation.wallet', tabIcon: 'wallet' as const, sidebarOnly: true },
     { path: '/agent/profile', icon: User, label: 'navigation.profile', tabIcon: 'profile' as const },

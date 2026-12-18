@@ -42,7 +42,12 @@ interface PropertyFormData {
   rentPeriod: 'monthly' | 'yearly'
   advance_months_min?: string
   advance_months_max?: string
+  /** Sale listings: the seller's land title status. */
+  landTitle?: LandTitle | ''
 }
+
+export type LandTitle = 'titre_foncier' | 'in_progress' | 'none'
+const LAND_TITLES: LandTitle[] = ['titre_foncier', 'in_progress', 'none']
 
 interface MediaFile extends File {
   isVideo?: boolean
@@ -94,6 +99,7 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
         checkInTime: initialData.check_in_time?.slice(0, 5) || '',
         checkOutTime: initialData.check_out_time?.slice(0, 5) || '',
         amenities: initialData.amenities || [],
+        landTitle: initialData.land_title || '',
       })
       setExistingImages(initialData.images || [])
     }
@@ -226,6 +232,11 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
       navigate('/user')
       return
     }
+    // Buyers in Cameroon ask about the titre foncier first.
+    if (form.type === 'sale' && !form.landTitle) {
+      setError(t('landTitle.required'))
+      return
+    }
     if (!isEditMode) {
       const hasAtLeastOneMedia = form.images.length > 0
       if (!hasAtLeastOneMedia) {
@@ -306,6 +317,8 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
         images: allImageUrls,
         reservation_fee: form.reservationFee ? parseFloat(form.reservationFee) : null,
         rent_period: form.type === 'rent' ? form.rentPeriod : null,
+        // Only sale listings carry a land title.
+        land_title: form.type === 'sale' && form.landTitle ? form.landTitle : null,
         advance_months_min: form.advance_months_min ? parseInt(form.advance_months_min) : null,
         advance_months_max: form.advance_months_max ? parseInt(form.advance_months_max) : null,
         updated_at: new Date().toISOString(),
@@ -915,6 +928,43 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
                   color: Colors.neutral[900]
                 }}
               />
+            </div>
+
+            <div className="form-group" role="radiogroup" aria-labelledby="land-title-label" aria-describedby="land-title-hint">
+              <label id="land-title-label" style={{ color: Colors.neutral[700], marginBottom: '12px', display: 'block' }}>
+                {t('landTitle.label')} *
+              </label>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {LAND_TITLES.map((key) => {
+                  const on = form.landTitle === key
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => handleInputChange('landTitle', key)}
+                      style={{
+                        flex: '1 1 0',
+                        minWidth: '110px',
+                        padding: '12px 16px',
+                        borderRadius: '24px',
+                        border: `2px solid ${on ? Colors.primary[600] : Colors.neutral[300]}`,
+                        backgroundColor: on ? Colors.primary[50] : (colorScheme === 'dark' ? Colors.neutral[200] : Colors.white),
+                        color: on ? Colors.primary[600] : Colors.neutral[700],
+                        fontSize: '15px',
+                        fontWeight: '600',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {t(`landTitle.options.${key}`)}
+                    </button>
+                  )
+                })}
+              </div>
+              <p id="land-title-hint" style={{ fontSize: '12px', color: Colors.neutral[600], marginTop: '6px' }}>
+                {t('landTitle.formHint')}
+              </p>
             </div>
 
             <div className="form-group">

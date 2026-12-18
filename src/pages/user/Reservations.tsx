@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
@@ -8,6 +8,7 @@ import { useReservationDeals, dealNeedsAction } from '@/hooks/useReservationDeal
 import { useFapshiPayment } from '@/hooks/useFapshiPayment'
 import { useBadgeCounts } from '@/hooks/useBadgeCounts'
 import {
+  CalendarCheck,
   CalendarClock,
   CheckCircle2,
   Compass,
@@ -42,7 +43,11 @@ import {
   isVisitToday,
   reservationRef,
   sectionOf,
+  visitDay,
 } from '@/components/reservations/ReservationUI'
+import VisitDateSheet, { type VisitChoice } from '@/components/VisitDateSheet'
+import { VISIT_SLOTS, choiceFromReservation } from '@/lib/visitSlots'
+import { confirmVisitTime, proposeVisitTime, visitTimeState } from '@/lib/visitTime'
 
 const STATUS_FILTERS = ['confirmed', 'pending', 'completed', 'cancelled'] as const
 
@@ -76,6 +81,10 @@ export default function UserReservations() {
   // commission prompt; rating an older visit from "Past visits" does not.
   const [reviewLeadsToCommission, setReviewLeadsToCommission] = useState(false)
   const [commissionReservation, setCommissionReservation] = useState<any>(null)
+  // Agreeing the visit time with the agent.
+  const [suggesting, setSuggesting] = useState<any | null>(null)
+  const [timeBusy, setTimeBusy] = useState<string | null>(null)
+  const closeSuggest = useCallback(() => setSuggesting(null), [])
 
   const visibleReservations = useMemo(() => reservations.filter(reservation => {
     const query = search.trim().toLocaleLowerCase()
@@ -100,11 +109,12 @@ export default function UserReservations() {
   ], [reservations, t])
 
   // Mirrors the mobile gate: a paid, confirmed booking whose visit day has
-  // arrived. reservation_date is a DATE, so it parses as UTC midnight - the
-  // button appears from the start of the visit day rather than after it.
-  const canCompleteVisit = (reservation: any) =>
-    reservation.status === 'confirmed' &&
-    new Date() >= new Date(reservation.reservation_date)
+  // arrived, read as a local calendar day (new Date('YYYY-MM-DD') would be UTC
+  // midnight, which is 01:00 in Cameroon).
+  const canCompleteVisit = (reservation: any) => {
+    const day = visitDay(reservation)
+    return reservation.status === 'confirmed' && !!day && new Date() >= day
+  }
 
   useEffect(() => {
     if (user?.id) {
@@ -238,7 +248,71 @@ export default function UserReservations() {
     )
   }
 
+  const handleAcceptTime = async (reservation: any) => {
+    setTimeBusy(reservation.id)
+    try {
+      await confirmVisitTime(reservation.id)
+      await refreshReservations()
+    } catch (e: any) {
+      alert(e?.message || t('visitTime.failed'), 'error', t('reservations.errorTitle'))
+    } finally {
+      setTimeBusy(null)
+    }
+  }
+
+  const handleSuggestTime = async (choice: VisitChoice) => {
+    const reservation = suggesting
+    const slot = VISIT_SLOTS.find((x) => x.key === choice.slot)
+    if (!reservation || !slot) return
+    setTimeBusy(reservation.id)
+    try {
+      await proposeVisitTime(reservation.id, choice.date, `${slot.start}:00`)
+      setSuggesting(null)
+      await refreshReservations()
+    } catch (e: any) {
+      alert(e?.message || t('visitTime.failed'), 'error', t('reservations.errorTitle'))
+    } finally {
+      setTimeBusy(null)
+    }
+  }
+
+  const scheduleLabel = (reservation: any) => {
+    const state = visitTimeState(reservation)
+    return state === 'agreed'
+      ? t('visitTime.agreed')
+      : state === 'awaitingAgent'
+        ? t('visitTime.youProposed')
+        : state === 'awaitingVisitor'
+          ? t('visitTime.agentSuggested')
+          : t('reservations.scheduled')
+  }
+
   const actionsFor = (reservation: any): { actions: CardAction[]; split?: boolean; hint?: string } => {
+    // The agent suggested another time: accept it, or suggest a different one.
+    if (visitTimeState(reservation) === 'awaitingVisitor') {
+      return {
+        hint: t('visitTime.visitorHint'),
+        actions: [
+          {
+            key: 'accept-time',
+            label: t('visitTime.accept'),
+            icon: CalendarCheck,
+            tone: 'primary',
+            onClick: () => handleAcceptTime(reservation),
+            busy: timeBusy === reservation.id,
+            disabled: !!timeBusy && timeBusy !== reservation.id,
+          },
+          {
+            key: 'suggest-time',
+            label: t('visitTime.suggest'),
+            icon: CalendarClock,
+            tone: 'secondary',
+            onClick: () => setSuggesting(reservation),
+            disabled: !!timeBusy,
+          },
+        ],
+      }
+    }
     const messageAgent: CardAction = {
       key: 'message',
       label: t('reservations.messageAgent'),
@@ -271,7 +345,12 @@ export default function UserReservations() {
         }
         // The visit day has not arrived, so completing is not yet possible.
         // Say so - the agent's fee stays locked until this happens.
-        return { actions: list(messageAgent, viewDetails), hint: t('reservations.completeAvailableOnVisitDay') }
+        return {
+          actions: list(messageAgent, viewDetails),
+          hint: visitTimeState(reservation) === 'awaitingAgent'
+            ? t('visitTime.waitingAgent')
+            : t('reservations.completeAvailableOnVisitDay'),
+        }
       case 'pending':
         return {
           split: true,
@@ -340,7 +419,7 @@ export default function UserReservations() {
           avatarUrl: typeof owner?.avatar_url === 'string' ? owner.avatar_url : null,
           verified: !!owner?.is_verified_agent,
         } : undefined}
-        schedule={{ label: t('reservations.scheduled'), value: formatVisitSlot(reservation, locale) }}
+        schedule={{ label: scheduleLabel(reservation), value: formatVisitSlot(reservation, locale) }}
         amount={{ label: amountLabel(reservation), value: formatFcfa(reservation.amount) }}
         hint={hint}
         deal={renderDeal(reservation)}
@@ -468,6 +547,20 @@ export default function UserReservations() {
             refreshReservations()
             reservationDeals.refresh()
           }}
+        />
+      )}
+
+      {/* Suggest a different day and slot; the agent then confirms it. */}
+      {suggesting && (
+        <VisitDateSheet
+          mode="suggest"
+          title={suggesting.property?.title || t('reservations.viewDetails')}
+          place={suggesting.property?.location || undefined}
+          photo={Array.isArray(suggesting.property?.images) ? suggesting.property.images[0] : undefined}
+          initial={choiceFromReservation(suggesting)}
+          busy={timeBusy === suggesting.id}
+          onClose={closeSuggest}
+          onContinue={handleSuggestTime}
         />
       )}
     </ReservationsPage>

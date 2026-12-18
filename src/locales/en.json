@@ -2462,5 +2462,85 @@
       "deposit": "Paid in the app"
     },
     "step2": "Step 2 of 2"
+  },
+  "visitBooking": {
+    "step1": "Step 1 of 2",
+    "whenTitle": "When can you visit?",
+    "day": "Day",
+    "time": "Time",
+    "slots": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "agreeHour": "You agree the exact hour with the agent in chat after booking.",
+    "continue": "Continue to payment",
+    "nextPay": "Next: pay with MTN Mobile Money or Orange Money.",
+    "pickBoth": "Choose a day and a time to continue."
+  },
+  "visitTime": {
+    "confirm": "Confirm time",
+    "suggest": "Suggest time",
+    "accept": "Accept time",
+    "suggestTitle": "Suggest another time",
+    "send": "Send this time",
+    "sendNote": "The other side is asked to accept it. Agree the exact hour in chat.",
+    "agreed": "Agreed time",
+    "proposedByVisitor": "Visitor proposed",
+    "youSuggested": "You suggested",
+    "youProposed": "You proposed",
+    "agentSuggested": "Agent suggested",
+    "agentHint": "Confirm this time, or suggest another that suits you.",
+    "waitingVisitor": "Waiting for the visitor to accept your suggested time.",
+    "visitorHint": "The agent suggested this time. Accept it, or suggest another.",
+    "waitingAgent": "Waiting for the agent to confirm this time.",
+    "failed": "Could not update the visit time. Please try again."
+  },
+  "listingQuestions": {
+    "ask": "Ask a question",
+    "title": "Ask the agent",
+    "howItWorks": "Pick a question. The agent answers with one tap. You can ask {{n}} more about this listing.",
+    "note": "To talk with the agent directly, book a site visit. Chat opens after booking.",
+    "signIn": "Sign in to ask the agent a question about this listing.",
+    "availableToday": "The owner confirmed today that this is still available.",
+    "availableDaysAgo": "The owner confirmed {{days}} days ago that this is still available.",
+    "waiting": "Waiting for the agent to answer",
+    "agent": "Agent:",
+    "sending": "Sending…",
+    "failed": "Could not send your question. Please try again.",
+    "q": {
+      "available": "Is it still available?",
+      "advance": "Can I pay fewer months of advance?",
+      "utilities": "Are water and electricity included?",
+      "furnished": "Is it furnished?",
+      "parking": "Is parking available?",
+      "visit_week": "Can I visit this week?"
+    },
+    "a": {
+      "yes": "Yes",
+      "no": "No",
+      "at_visit": "Ask me during the visit"
+    },
+    "ownerTitle": "Questions from visitors",
+    "ownerHint": "Answer with one tap. Visitors can message you after they book a visit.",
+    "yourListing": "Your listing",
+    "aVisitor": "a visitor",
+    "askedBy": "Asked by {{name}}"
+  },
+  "landTitle": {
+    "label": "Land title",
+    "formHint": "Buyers see this on the listing as stated by you.",
+    "required": "Say whether there is a land title (titre foncier).",
+    "options": {
+      "titre_foncier": "Titre foncier",
+      "in_progress": "In progress",
+      "none": "No title"
+    },
+    "status": {
+      "titre_foncier": "Has a land title (titre foncier)",
+      "in_progress": "Land title in progress",
+      "none": "No land title"
+    },
+    "statedBySeller": "As stated by the seller. Check the documents before you pay."
   }
 }

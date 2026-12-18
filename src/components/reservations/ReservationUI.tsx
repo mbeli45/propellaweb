@@ -15,6 +15,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import VideoThumbnail from '@/components/VideoThumbnail'
 import { isVideoUrl } from '@/utils/videoUtils'
+import { slotForTime, slotRange } from '@/lib/visitSlots'
 import './ReservationUI.css'
 
 /*
@@ -79,6 +80,9 @@ export function formatVisitSlot(reservation: any, locale: string) {
   if (!day) return '—'
   const date = day.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
   if (!reservation.reservation_time) return date
+  // Booked by part of the day: show the window ("08:00–12:00"), not a made-up exact time.
+  const slot = slotForTime(reservation.reservation_time)
+  if (slot) return `${date} · ${slotRange(slot)}`
   const time = new Date(`2000-01-01T${reservation.reservation_time}`).toLocaleTimeString(locale, {
     hour: '2-digit',
     minute: '2-digit',
@@ -147,9 +151,12 @@ export function ReservationsHeader({
             </button>
           )}
           <h1 className="rsv-title">{title}</h1>
-          <span className="rsv-count" aria-label={String(count)}>
-            {count}
-          </span>
+          {/* A "0" next to an empty page says nothing and squeezes the title. */}
+          {count > 0 && (
+            <span className="rsv-count" aria-label={String(count)}>
+              {count}
+            </span>
+          )}
         </div>
         {action && ActionIcon && (
           <button type="button" className="rsv-btn rsv-btn--primary" onClick={action.onClick}>
