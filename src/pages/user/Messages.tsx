@@ -175,11 +175,11 @@ export default function UserMessages() {
               <h1 className="chats-title">{t('messages.chats')}</h1>
               {unreadCount > 0 && <span className="chats-unread-pill">{t('messages.unreadChats', { num: unreadCount })}</span>}
             </div>
-            <button type="button" className="chats-icon-btn" aria-label={t('messages.searchOrStartNewChat')} onClick={() => searchRef.current?.focus()}>
-              <Search size={20} />
-            </button>
           </div>
 
+          {/* Nothing to search or filter until there is a chat. */}
+          {conversations.length > 0 && (
+          <>
           <label className="chats-search">
             <Search size={18} aria-hidden="true" />
             <input
@@ -212,6 +212,8 @@ export default function UserMessages() {
               </button>
             ))}
           </div>
+          </>
+          )}
         </header>
 
         {conversations.length > 0 && (

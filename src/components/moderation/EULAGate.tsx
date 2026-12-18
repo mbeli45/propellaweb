@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, ChevronRight, FileText, Shield } from 'lucide-react'
+import './EULAGate.css'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
-import { useThemeMode } from '@/contexts/ThemeContext'
-import { getColors } from '@/constants/Colors'
 import { fetchAcceptedTermsVersion, isOutdatedTerms } from '@/lib/termsAcceptance'
 import { TERMS_VERSION, termsEffectiveLabel } from '@/content/terms'
 
@@ -17,8 +16,6 @@ import { TERMS_VERSION, termsEffectiveLabel } from '@/content/terms'
 export default function EULAGate() {
   const { user, acceptEula, signOut } = useAuth()
   const { t, currentLanguage } = useLanguage()
-  const { colorScheme } = useThemeMode()
-  const Colors = useMemo(() => getColors(colorScheme), [colorScheme])
   const [accepted, setAccepted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -71,137 +68,55 @@ export default function EULAGate() {
   if (!needsAcceptance || checkingSignup) return null
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.6)',
-        zIndex: 10000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        style={{
-          backgroundColor: Colors.white,
-          borderRadius: '16px',
-          width: '100%',
-          maxWidth: '480px',
-          padding: '24px',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.25)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-          <AlertTriangle size={22} color={Colors.primary[600]} />
-          <h2 style={{ fontSize: '18px', fontWeight: 600, color: Colors.neutral[900], margin: 0 }}>
-            {t('eula.title')}
-          </h2>
-        </div>
-
-        <div style={{ maxHeight: '240px', overflowY: 'auto', marginBottom: '12px' }}>
+    // The backdrop is not a button: the sheet only closes by accepting or signing out.
+    <div className="eula-overlay">
+      <div className="eula-sheet" role="dialog" aria-modal="true" aria-labelledby="eula-title">
+        <div className="eula-grabber" aria-hidden="true" />
+        <div className="eula-scroll">
+          <div className="eula-icon" aria-hidden="true">
+            <AlertTriangle size={22} />
+          </div>
+          <h2 id="eula-title" className="eula-title">{t('eula.title')}</h2>
           {outdated && (
-            <p style={{ fontSize: '14px', color: Colors.neutral[900], fontWeight: 600, lineHeight: '20px', marginTop: 0 }}>
-              {t('eula.updated', { date: termsEffectiveLabel(currentLanguage || 'en') })}
-            </p>
+            <p className="eula-body">{t('eula.updated', { date: termsEffectiveLabel(currentLanguage || 'en') })}</p>
           )}
-          <p style={{ fontSize: '14px', color: Colors.neutral[700], lineHeight: '20px', marginTop: 0 }}>
-            {t('eula.body')}
-          </p>
-          <p style={{ fontSize: '14px', color: Colors.neutral[700], lineHeight: '20px' }}>
-            {t('moderation.zeroTolerance')}
-          </p>
+          <p className="eula-body">{t('eula.body')}</p>
+          <p className="eula-body">{t('moderation.zeroTolerance')}</p>
+
+          {/* The pages open in a new tab, so the sheet stays where it is. */}
+          <div className="eula-links">
+            <a className="eula-link" href="/terms" target="_blank" rel="noreferrer">
+              <FileText size={18} aria-hidden="true" />
+              <span>{t('signup.termsOfService')}</span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </a>
+            <a className="eula-link" href="/privacy" target="_blank" rel="noreferrer">
+              <Shield size={18} aria-hidden="true" />
+              <span>{t('signup.privacyPolicy')}</span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </a>
+          </div>
+
+          <label className="eula-check">
+            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+            <span>{t('eula.agreement')}</span>
+          </label>
+
+          {error ? <div className="eula-error" role="alert">{error}</div> : null}
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-          <a
-            href="/terms"
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              fontSize: '13px',
-              padding: '6px 10px',
-              backgroundColor: Colors.primary[50],
-              color: Colors.primary[600],
-              borderRadius: '8px',
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            {t('signup.termsOfService')}
-          </a>
-          <a
-            href="/privacy"
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              fontSize: '13px',
-              padding: '6px 10px',
-              backgroundColor: Colors.primary[50],
-              color: Colors.primary[600],
-              borderRadius: '8px',
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            {t('signup.privacyPolicy')}
-          </a>
-        </div>
-
-        <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', marginBottom: '12px' }}>
-          <input
-            type="checkbox"
-            checked={accepted}
-            onChange={(e) => setAccepted(e.target.checked)}
-            style={{ width: '18px', height: '18px', marginTop: '2px', accentColor: Colors.primary[600], cursor: 'pointer' }}
-          />
-          <span style={{ fontSize: '13px', color: Colors.neutral[800], lineHeight: '18px' }}>
-            {t('eula.agreement')}
-          </span>
-        </label>
-
-        {error ? (
-          <div style={{ color: Colors.error[600], fontSize: '13px', marginBottom: '12px' }}>{error}</div>
-        ) : null}
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-          <button
-            type="button"
-            onClick={() => signOut()}
-            disabled={submitting}
-            style={{
-              padding: '10px 18px',
-              borderRadius: '10px',
-              backgroundColor: Colors.neutral[100],
-              color: Colors.neutral[700],
-              fontWeight: 600,
-              border: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            {t('auth.signOut')}
-          </button>
-          <button
-            type="button"
-            onClick={handleAccept}
-            disabled={!accepted || submitting}
-            style={{
-              flex: 1,
-              padding: '10px 18px',
-              borderRadius: '10px',
-              backgroundColor: !accepted || submitting ? Colors.neutral[300] : Colors.primary[600],
-              color: Colors.white,
-              fontWeight: 700,
-              border: 'none',
-              cursor: !accepted || submitting ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {submitting ? t('moderation.submitting') : t('eula.acceptToContinue')}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="eula-accept"
+          onClick={handleAccept}
+          disabled={!accepted || submitting}
+          aria-busy={submitting}
+        >
+          {submitting ? t('moderation.submitting') : t('eula.acceptToContinue')}
+        </button>
+        <button type="button" className="eula-signout" onClick={() => signOut()} disabled={submitting}>
+          {t('auth.signOut')}
+        </button>
       </div>
     </div>
   )

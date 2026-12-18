@@ -1,3 +1,4 @@
+import PendingActionCard, { usePendingAction } from '@/components/auth/PendingActionCard'
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
@@ -35,6 +36,7 @@ export default function Signup() {
   const { t } = useLanguage()
   const Colors = getColors(colorScheme)
   const navigate = useNavigate()
+  const { action: pendingAction, discard: discardPending } = usePendingAction()
 
   // Scroll to top on mount
   useEffect(() => {
@@ -183,6 +185,9 @@ export default function Signup() {
         </div>
         <h1 className="choose-role-title">{t('signup.createAccount')}</h1>
         <p className="choose-role-subtitle">{t('signup.joinPropella')}</p>
+
+        {/* What they were booking, kept through sign-up. */}
+        <PendingActionCard action={pendingAction} onDiscard={discardPending} />
 
         {/* Message Display */}
         {error && (

@@ -121,8 +121,9 @@
 .browse-head { display: flex; align-items: center; gap: 4px; }
 .browse-head-main { flex: 1; min-width: 0; }
 .browse-head-feed {
-  flex-shrink: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 999px; background: none; color: var(--color-neutral-800, #1f2937); cursor: pointer;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
+  border: 1px solid var(--color-neutral-300, #d1d5db); border-radius: 18px; background: var(--color-white, #fff);
+  font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--color-neutral-800, #1f2937); cursor: pointer;
 }
 .browse-head-feed:hover { background: var(--color-neutral-100, #f3f4f6); }
 .browse-head-feed:focus-visible { outline: 3px solid var(--color-primary-400, #3387ff); outline-offset: 2px; }
@@ -151,3 +152,45 @@
   .browse-search-explore:focus-visible { outline: 3px solid var(--color-primary-400, #3387ff); outline-offset: 2px; }
 }
 @media (max-width: 720px) { .browse-search-where { flex-basis: calc(100% - 106px); } }
+
+/* Filter button that opens the filter sheet, with a count badge (Properties). */
+.browse-search.has-filters .browse-search-more { display: none; }
+.browse-search-filters {
+  position: relative; flex-shrink: 0; align-self: center; display: inline-flex; align-items: center; gap: 8px;
+  height: 48px; margin-right: 6px; padding: 0 16px; border: 1px solid var(--color-neutral-300, #d1d5db); border-radius: 999px;
+  background: var(--color-white, #fff); font: inherit; font-size: 14px; font-weight: 600; color: var(--color-neutral-800, #1f2937); cursor: pointer;
+}
+.browse-search-filters:hover { background: var(--color-neutral-50, #f9fafb); }
+.browse-search-filters.is-active { border-color: var(--color-primary-600, #004aad); background: var(--color-primary-50, #e8f0ff); color: var(--color-primary-700, #003f94); }
+.browse-search-filters:focus-visible { outline: 3px solid var(--color-primary-400, #3387ff); outline-offset: 2px; }
+.browse-search-badge {
+  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 3px;
+  display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 2px solid var(--color-white, #fff);
+  background: var(--color-primary-600, #004aad); color: #fff; font-size: 10px; font-weight: 700;
+}
+@media (max-width: 720px) {
+  /* Phones: a grey search field and a separate round filter button beside it. */
+  .browse-search.has-filters { flex-wrap: nowrap; align-items: center; gap: 8px; padding: 0; border: 0; box-shadow: none; background: transparent; border-radius: 0; }
+  .browse-search.has-filters .browse-search-where { min-height: 52px; padding: 0 16px; border-radius: 26px; background: var(--color-neutral-100, #f3f4f6); }
+  .browse-search-filters { width: 48px; padding: 0; margin-right: 0; justify-content: center; }
+  .browse-search-filters-text { display: none; }
+}
+
+/* Rail header tools: "See all N", the cards/list toggle, arrows. */
+.browse-rail-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.browse-rail-seeall {
+  min-height: 40px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600;
+  white-space: nowrap; color: var(--color-primary-600, #004aad); cursor: pointer;
+}
+.browse-rail-seeall:hover { text-decoration: underline; }
+.browse-rail-seeall:focus-visible { outline: 3px solid var(--color-primary-400, #3387ff); outline-offset: 2px; border-radius: 6px; }
+.browse-rail-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; padding: 0 var(--browse-gutter, 16px); }
+.browse-rail-list > .browse-rail-item { flex: none; width: auto; }
+
+.browse-layout { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--color-neutral-100, #f3f4f6); }
+.browse-layout-btn {
+  width: 36px; height: 32px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--color-neutral-600, #4b5563); cursor: pointer;
+}
+.browse-layout-btn.is-active { background: var(--color-white, #fff); border-color: var(--color-primary-600, #004aad); color: var(--color-primary-600, #004aad); }
+.browse-layout-btn:focus-visible { outline: 3px solid var(--color-primary-400, #3387ff); outline-offset: 2px; }

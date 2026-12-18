@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { BedDouble, CalendarDays, History, RefreshCw, Search, Smartphone, X } from 'lucide-react'
+import { BedDouble, CalendarDays, History, RefreshCw, Smartphone, X } from 'lucide-react'
+import { useMarket } from '@/contexts/MarketContext'
 import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
@@ -27,6 +28,8 @@ import {
 const ACTIVE = ['pending', 'awaiting_payment', 'confirmed', 'staying']
 
 export default function MyStays() {
+  // "Browse stays" opens Home on the Stays side.
+  const { setMarket } = useMarket()
   const { user } = useAuth()
   const { t, currentLanguage } = useLanguage()
   const navigate = useNavigate()
@@ -160,7 +163,7 @@ export default function MyStays() {
           <ListItemSkeleton />
         </div>
       ) : bookings.length === 0 ? (
-        <EmptyState icon={BedDouble} title={t('stays.my.empty')} body={t('stays.my.emptyBody')} action={{ label: t('stays.my.browse'), icon: Search, onClick: () => navigate(base || '/') }} />
+        <EmptyState icon={BedDouble} title={t('stays.my.empty')} body={t('stays.my.emptyBody')} action={{ label: t('stays.my.browse'), onClick: () => { setMarket('stays'); navigate(base || '/') } }} />
       ) : (
         <>
           {upcoming.length > 0 && (

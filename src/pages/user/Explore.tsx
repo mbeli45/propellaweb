@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useThemeMode } from '@/contexts/ThemeContext'
 import { useLanguage } from '@/contexts/I18nContext'
@@ -9,7 +9,7 @@ import { useMarket } from '@/contexts/MarketContext'
 // Rent & sale by default; only stays when Home is on the Stays side.
 const STAYS_FILTER = { type: 'stay' as const }
 import PropertyCard from '@/components/PropertyCard'
-import FilterModal, { FilterOptions, MAX_PRICE } from '@/components/FilterModal'
+import FilterSheet, { EMPTY_SHEET, SheetFilters, activeFilterCount, matchesSheet } from '@/components/search/FilterSheet'
 import MapView from '@/components/MapView'
 import { Search, Map as MapIcon, List, Filter, X, ChevronLeft } from 'lucide-react'
 import './Explore.css'
@@ -24,94 +24,48 @@ export default function UserExplore() {
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list')
   const [searchTerm, setSearchTerm] = useState('')
   const [filterVisible, setFilterVisible] = useState(false)
-  const [filters, setFilters] = useState<FilterOptions>({
-    propertyType: [],
-    priceRange: [0, MAX_PRICE],
-    bedrooms: null,
-    bathrooms: null,
-    category: [],
-  })
+  const [filters, setFilters] = useState<SheetFilters>(EMPTY_SHEET)
 
   const { market } = useMarket()
   const marketFilter = market === 'stays' ? STAYS_FILTER : undefined
   const { properties: allProperties, loading, error } = useAllProperties(marketFilter)
 
-  // Filter properties
-  const filteredProperties = useMemo(() => {
-    let filtered = allProperties
+  // Explore loads the listings once and filters them here, with the same
+  // rules as the filter sheet's count, so "Show 12 homes" shows 12 homes.
+  const searched = useMemo(() => {
+    const searchLower = searchTerm.trim().toLowerCase()
+    if (!searchLower) return allProperties
+    return allProperties.filter(property =>
+      property.title?.toLowerCase().includes(searchLower) ||
+      property.location?.toLowerCase().includes(searchLower) ||
+      property.town?.toLowerCase().includes(searchLower) ||
+      property.type?.toLowerCase().includes(searchLower) ||
+      property.category?.toLowerCase().includes(searchLower)
+    )
+  }, [allProperties, searchTerm])
 
-    // Search filter
-    if (searchTerm.trim()) {
-      const searchLower = searchTerm.toLowerCase()
-      filtered = filtered.filter(property =>
-        property.title?.toLowerCase().includes(searchLower) ||
-        property.location?.toLowerCase().includes(searchLower) ||
-        property.town?.toLowerCase().includes(searchLower) ||
-        property.type?.toLowerCase().includes(searchLower) ||
-        property.category?.toLowerCase().includes(searchLower)
-      )
-    }
-
-    // Category filter
-    if (filters.category.length > 0) {
-      filtered = filtered.filter(property =>
-        filters.category.includes(property.category || '')
-      )
-    }
-
-    // Property type filter
-    if (filters.propertyType.length > 0) {
-      filtered = filtered.filter(property =>
-        filters.propertyType.includes(property.property_type || '')
-      )
-    }
-
-    // Price filter
-    if (filters.priceRange[0] > 0) {
-      filtered = filtered.filter(property => property.price >= filters.priceRange[0])
-    }
-    if (filters.priceRange[1] < MAX_PRICE) {
-      filtered = filtered.filter(property => property.price <= filters.priceRange[1])
-    }
-
-    // Bedrooms filter
-    if (filters.bedrooms !== null) {
-      filtered = filtered.filter(property => (property.bedrooms || 0) >= filters.bedrooms!)
-    }
-
-    // Bathrooms filter
-    if (filters.bathrooms !== null) {
-      filtered = filtered.filter(property => (property.bathrooms || 0) >= filters.bathrooms!)
-    }
-
-    return filtered
-  }, [allProperties, searchTerm, filters])
+  // The sheet is for homes to rent or buy; stays are only searched by name and place.
+  const sheetApplies = market !== 'stays'
+  const filteredProperties = useMemo(
+    () => (sheetApplies ? searched.filter((p) => matchesSheet(p, filters)) : searched),
+    [searched, filters, sheetApplies],
+  )
+  const countMatches = useCallback(
+    (draft: SheetFilters) => searched.filter((p) => matchesSheet(p, draft)).length,
+    [searched],
+  )
 
   const clearFilters = () => {
-    setFilters({
-      propertyType: [],
-      priceRange: [0, MAX_PRICE],
-      bedrooms: null,
-      bathrooms: null,
-      category: [],
-    })
+    setFilters(EMPTY_SHEET)
     setSearchTerm('')
   }
 
-  const handleFilterApply = (newFilters: FilterOptions) => {
+  const handleFilterApply = (newFilters: SheetFilters) => {
     setFilters(newFilters)
     setFilterVisible(false)
   }
 
-  const hasActiveFilters = useMemo(() => {
-    return searchTerm.trim() !== '' ||
-      filters.category.length > 0 ||
-      filters.propertyType.length > 0 ||
-      filters.priceRange[0] > 0 ||
-      filters.priceRange[1] < MAX_PRICE ||
-      filters.bedrooms !== null ||
-      filters.bathrooms !== null
-  }, [searchTerm, filters])
+  const hasActiveFilters = searchTerm.trim() !== '' || (sheetApplies && (activeFilterCount(filters) > 0 || !!filters.mode))
 
   return (
     <div className="explore-container" style={{ backgroundColor: Colors.neutral[50], minHeight: '100vh' }}>
@@ -193,8 +147,9 @@ export default function UserExplore() {
             )}
           </div>
 
-          <button
+          {sheetApplies && <button
             onClick={() => setFilterVisible(true)}
+            aria-label={t('searchSheet.title')}
             style={{
               padding: '12px',
               backgroundColor: hasActiveFilters ? Colors.primary[600] : Colors.neutral[100],
@@ -207,7 +162,7 @@ export default function UserExplore() {
             }}
           >
             <Filter size={20} />
-          </button>
+          </button>}
         </div>
 
         {/* View Mode Toggle */}
@@ -362,11 +317,13 @@ export default function UserExplore() {
         </div>
       )}
 
-      <FilterModal
-        visible={filterVisible}
+      <FilterSheet
+        visible={filterVisible && sheetApplies}
+        term={searchTerm}
+        initial={filters}
+        countMatches={countMatches}
         onClose={() => setFilterVisible(false)}
         onApply={handleFilterApply}
-        initialFilters={filters}
       />
     </div>
   )

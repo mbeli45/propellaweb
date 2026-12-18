@@ -30,11 +30,14 @@
 .market-switch-item:focus-visible { outline: 3px solid var(--color-primary-400, #3387ff); outline-offset: 2px; }
 
 /* On the video feed: the header's underlined tabs, in white over the video */
-.market-switch--overlay { background: none; border: 0; padding: 0; gap: 4px; border-radius: 0; }
+.market-switch--overlay { background: none; border: 0; padding: 0; gap: 8px; border-radius: 0; justify-content: center; }
 .market-switch--overlay .market-switch-item {
-  flex: 0 0 auto; min-height: 40px; padding: 0 12px; border-radius: 0; border-bottom: 2px solid transparent;
-  font-size: 15px; font-weight: 700; color: rgba(255, 255, 255, 0.7); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  flex: 0 0 auto; min-height: 44px; padding: 0 8px; border-radius: 0; border-bottom: 2px solid transparent;
+  font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, 0.8); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
+.market-switch--overlay .market-switch-item.is-active { font-weight: 700; }
+/* Words only over video: icons add noise on a busy picture. */
+.market-switch--overlay .market-switch-item svg { display: none; }
 .market-switch--overlay .market-switch-item:hover { color: #fff; }
 .market-switch--overlay .market-switch-item.is-active { background: none; box-shadow: none; color: #fff; border-bottom-color: #fff; }
 

@@ -456,3 +456,72 @@
 .pd-land-title svg { flex-shrink: 0; margin-top: 2px; }
 .pd-land-title-text { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-neutral-900); }
 .pd-land-title-note { font-size: 12px; line-height: 16px; color: var(--color-neutral-600); }
+
+/* ---- Listing redesign (matches the app) ---- */
+/* Top bar: back, title, share, save, more. */
+.pd-topbar { display: flex; align-items: center; gap: 4px !important; background-color: var(--color-white, #fff); }
+.pd-topbar-title { flex: 1; margin: 0; font-size: 18px; font-weight: 600; color: var(--color-neutral-900, #111827); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-top-btn { width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: transparent; color: var(--color-neutral-800, #1f2937); cursor: pointer; transition: background .15s; }
+.pd-top-btn:hover:not(:disabled) { background: var(--color-neutral-100, #f3f4f6); }
+.pd-top-btn:disabled { opacity: .6; cursor: default; }
+.pd-top-btn:focus-visible { outline: 2px solid var(--color-primary-600, #004aad); outline-offset: 2px; }
+.pd-top-btn.is-saved { color: var(--color-error-600, #dc2626); }
+
+/* Tags under the photos. */
+.pd-tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.pd-tag { display: inline-flex; align-items: center; font-size: 12px; line-height: 16px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+.pd-location svg { color: var(--color-neutral-600, #4b5563); }
+.pd-location .pd-link { font-size: 14px; font-weight: 600; text-decoration: none; padding: 4px 0 4px 4px; }
+.pd-location .pd-link:hover { text-decoration: underline; }
+.pd-rating--none { color: var(--color-neutral-600, #4b5563); }
+
+/* Price card. */
+.property-detail .pd-price-card { background: var(--color-white, #fff) !important; border: 1px solid var(--color-neutral-200, #e5e7eb); }
+.pd-price-line { line-height: 1.2; }
+.pd-price-big { font-size: 26px; font-weight: 700; color: var(--color-primary-600, #004aad); }
+.pd-price-period { font-size: 15px; font-weight: 500; color: var(--color-neutral-600, #4b5563); }
+.pd-cost-title { font-size: 16px; font-weight: 600; color: var(--color-neutral-900, #111827); margin-bottom: 6px; }
+.pd-cost-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; font-size: 14px; line-height: 20px; }
+.pd-cost-label { flex-shrink: 1; color: var(--color-neutral-600, #4b5563); }
+.pd-cost-value { flex-shrink: 1; text-align: right; color: var(--color-neutral-800, #1f2937); }
+.pd-cost-value--strong { font-weight: 700; color: var(--color-neutral-900, #111827); }
+.pd-cost-value--warn { font-weight: 600; color: var(--color-warning-600, #b45309); }
+.pd-confirm-btn { border: 1px solid var(--color-primary-200, #99c3ff); background: var(--color-primary-50, #e6f0ff); color: var(--color-primary-700, #003b8a); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.pd-confirm-btn:disabled { opacity: .6; cursor: default; }
+
+/* Four facts in one row. */
+.pd-stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.pd-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--color-neutral-200, #e5e7eb); background: var(--color-white, #fff); text-align: center; min-width: 0; }
+.pd-stat svg { color: var(--color-primary-600, #004aad); }
+.pd-stat strong { margin-top: 4px; font-size: 16px; line-height: 22px; font-weight: 700; color: var(--color-neutral-900, #111827); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-stat span { font-size: 12px; line-height: 16px; color: var(--color-neutral-600, #4b5563); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-warn-row { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-warning-600, #b45309); }
+.pd-warn-row svg { flex-shrink: 0; }
+
+/* Description: five lines until "Read more". */
+.pd-description p { margin: 0; font-size: 15px; color: var(--color-neutral-700, #374151); white-space: pre-line; }
+.pd-description p.pd-clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.pd-link-row { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
+.pd-link-row .pd-link, .pd-more-link { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none; }
+.pd-link-row .pd-link:hover, .pd-more-link:hover { text-decoration: underline; }
+.pd-full-address { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 12px; font-size: 14px; line-height: 20px; color: var(--color-neutral-700, #374151); }
+.pd-full-address svg { flex-shrink: 0; margin-top: 2px; color: var(--color-neutral-600, #4b5563); }
+
+/* Secondary (outlined) button: message the owner from the agent card. */
+.pd-btn-secondary { background: transparent; color: var(--color-primary-600, #004aad); border: 1.5px solid var(--color-primary-600, #004aad); }
+.pd-btn-secondary:hover:not(:disabled) { background: var(--color-primary-50, #e6f0ff); }
+
+/* Bottom bar: the price on the left, the main action on the right. */
+.pd-bottom-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background-color: var(--color-white, #fff); border-top: 1px solid var(--color-neutral-200, #e5e7eb); }
+.pd-bottom-bar .pd-bottom-summary strong { font-size: 17px; font-weight: 700; color: var(--color-neutral-900, #111827); }
+.pd-bar-period { font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--color-neutral-600, #4b5563) !important; }
+.pd-fee-link { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 12px; color: var(--color-neutral-600, #4b5563); cursor: pointer; text-align: left; }
+.pd-bottom-summary .pd-fee-link span { font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; color: inherit; }
+.pd-fee-link:hover span { text-decoration: underline; }
+.pd-bar-btn { min-width: 128px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--color-primary-600, #004aad); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pd-bar-btn:hover:not(:disabled) { background: var(--color-primary-700, #003b8a); }
+.pd-bar-btn:disabled { opacity: .6; cursor: default; }
+@media (max-width: 480px) { .pd-bar-btn { min-width: 104px; padding: 0 16px; } }
+
+.pd-footer-id { grid-column: 1 / -1; margin: 0; padding: 8px 20px 24px; font-size: 12px; color: var(--color-neutral-600, #4b5563); user-select: text; }
+@media (min-width: 900px) { .pd-footer-id { padding-inline: 0; } }

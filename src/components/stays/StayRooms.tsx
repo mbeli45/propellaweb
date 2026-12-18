@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type UIEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BedDouble, CalendarDays, CheckCircle2, Clock, Info, Loader2, Navigation, RefreshCw, Smartphone, Users, X } from 'lucide-react'
+import { BedDouble, CalendarDays, CheckCircle2, ChevronDown, ChevronUp, Clock, Info, Loader2, Navigation, RefreshCw, Smartphone, Users, X } from 'lucide-react'
 import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
@@ -25,6 +25,7 @@ import {
 } from '@/lib/stays'
 import { DayStrip, StayBookingCard, Stepper, formatFcfa, guestsLabel, nightsLabel, useStayBase } from './StayUI'
 import { DepositDialog } from './DepositDialog'
+import { savePendingAction } from '@/lib/pendingAction'
 
 /** Room types shown before "Show all". */
 const PREVIEW = 3
@@ -68,6 +69,8 @@ export function StayRooms({
   isOwner,
   directions,
   onBarChange,
+  initialRoom,
+  initialNote,
 }: {
   propertyId: string
   search: StaySearch
@@ -78,6 +81,9 @@ export function StayRooms({
   directions?: string
   /** When given, the booking action moves to the page's bottom bar (see StayBar). */
   onBarChange?: (bar: StayBar) => void
+  /** Back from sign-in: the room to reopen and the message the guest had typed. */
+  initialRoom?: string
+  initialNote?: string
 }) {
   const { t, currentLanguage } = useLanguage()
   const locale = currentLanguage === 'fr' ? 'fr-FR' : 'en-GB'
@@ -87,6 +93,8 @@ export function StayRooms({
   const [showAll, setShowAll] = useState(false)
   // The room type whose card is open for booking (one at a time).
   const [open, setOpen] = useState<string | null>(null)
+  // A full or too-small room can still be opened to look at, without booking.
+  const [peek, setPeek] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
   const checkOut = addDays(search.checkIn, search.nights)
   const { user } = useAuth()
@@ -118,6 +126,15 @@ export function StayRooms({
       active = false
     }
   }, [propertyId, search.checkIn, checkOut, t, reload])
+
+  // Back from sign-in: reopen the room they were booking, if it is still free.
+  const resumed = useRef(false)
+  useEffect(() => {
+    if (resumed.current || !initialRoom || rooms === null || isOwner) return
+    resumed.current = true
+    const r = rooms.find((x) => x.room_type_id === initialRoom)
+    if (r && r.available_rooms > 0 && r.max_guests >= search.guests) setOpen(initialRoom)
+  }, [initialRoom, rooms, isOwner, search.guests])
 
   // New dates or party: an open card that no longer fits closes.
   useEffect(() => {
@@ -203,55 +220,35 @@ export function StayRooms({
           )}
         </div>
       ) : (
-        <ul className="stay-rooms-list">
+        <ul className="stay-rooms-list" role={isOwner ? undefined : 'radiogroup'} aria-labelledby="stay-rooms-title">
           {visible.map((r) => {
-            const full = r.available_rooms <= 0
-            const tooSmall = r.max_guests < search.guests
-            const blocked = full || tooSmall
-            const leftClass = full ? 'none' : tooSmall ? 'muted' : r.available_rooms <= 2 ? 'low' : 'ok'
+            const blocked = r.available_rooms <= 0 || r.max_guests < search.guests
+            const selected = open === r.room_type_id
+            const expanded = selected || peek === r.room_type_id
             return (
-              <li key={r.room_type_id} className={`stay-rooms-item${blocked ? ' is-blocked' : ''}${open === r.room_type_id ? ' is-open' : ''}`}>
-                {!!r.images?.length && (
-                  <div className="stay-rooms-photos" aria-label={t('stays.rooms.photosOf', { name: r.name })} role="group">
-                    {r.images.map((src, i) => <img key={src} src={src} alt={t('stays.rooms.photoAlt', { name: r.name, n: i + 1 })} loading="lazy" />)}
-                  </div>
-                )}
-                <div className="stay-rooms-body">
-                <div className="stay-rooms-main">
-                  <span className="stay-room-name">{r.name}</span>
-                  <span className="stay-row-sub">
-                    <BedDouble size={14} aria-hidden="true" />
-                    {[r.beds, t('stays.sleeps', { count: r.max_guests })].filter(Boolean).join(' · ')}
-                  </span>
-                  {r.description && <p className="stay-room-desc">{r.description}</p>}
-                </div>
-                <div className="stay-rooms-side">
-                  <span className="stay-price">
-                    {formatFcfa(r.nightly_price)} <small>/ {t('stays.perNight')}</small>
-                  </span>
-                  {search.nights > 1 && !blocked && (
-                    <span className="stay-row-sub">{t('stays.totalFor', { total: formatFcfa(r.nightly_price * search.nights), nights: nightsLabel(t, search.nights) })}</span>
-                  )}
-                  <span className={`stay-left stay-left--${leftClass}`}>
-                    {full ? t('stays.fullForDates') : tooSmall ? t('stays.tooManyGuests', { count: r.max_guests }) : t('stays.roomsLeft', { count: r.available_rooms })}
-                  </span>
-                  {!isOwner && open !== r.room_type_id && (
-                    <button
-                      type="button"
-                      className="stay-rooms-select is-pick"
-                      onClick={() => setOpen(r.room_type_id)}
-                      disabled={blocked}
-                      aria-expanded={false}
-                      aria-controls={`stay-book-${r.room_type_id}`}
-                    >
-                      {t('stays.selectThisRoom')}
-                    </button>
-                  )}
-                </div>
-                </div>
-                {open === r.room_type_id && (
+              <RoomRow
+                key={r.room_type_id}
+                room={r}
+                search={search}
+                blocked={blocked}
+                selected={selected}
+                expanded={expanded}
+                selectable={!isOwner && !blocked}
+                onToggle={() => {
+                  // One room open at a time: picking a room closes the others.
+                  if (!isOwner && !blocked) {
+                    setPeek(null)
+                    setOpen(selected ? null : r.room_type_id)
+                  } else {
+                    setPeek(expanded ? null : r.room_type_id)
+                  }
+                }}
+              >
+                {selected && (
                   <RoomBooking
                     room={r}
+                    propertyId={propertyId}
+                    initialNote={r.room_type_id === initialRoom ? initialNote : undefined}
                     search={search}
                     checkOut={checkOut}
                     locale={locale}
@@ -262,7 +259,7 @@ export function StayRooms({
                     onBarChange={onBarChange}
                   />
                 )}
-              </li>
+              </RoomRow>
             )
           })}
         </ul>
@@ -277,12 +274,129 @@ export function StayRooms({
 }
 
 /**
+ * One room type. Closed, it is a compact row (photo, name, sleeps, price, how
+ * many are left, a radio) so every room fits on a screen to compare. Opened,
+ * it shows full-width photos, the full details and, when the room can be
+ * booked, the booking itself.
+ */
+function RoomRow({
+  room: r,
+  search,
+  blocked,
+  selected,
+  expanded,
+  selectable,
+  onToggle,
+  children,
+}: {
+  room: RoomAvailability
+  search: StaySearch
+  blocked: boolean
+  selected: boolean
+  expanded: boolean
+  selectable: boolean
+  onToggle: () => void
+  children?: ReactNode
+}) {
+  const { t } = useLanguage()
+  const full = r.available_rooms <= 0
+  const status = full
+    ? t('stays.fullForDates')
+    : r.max_guests < search.guests
+      ? t('stays.tooManyGuests', { count: r.max_guests })
+      : t('stays.roomsLeft', { count: r.available_rooms })
+  const statusClass = blocked ? 'muted' : r.available_rooms <= 2 ? 'low' : 'ok'
+  const thumb = r.images?.[0]
+  const facts = [t('stays.sleeps', { count: r.max_guests }), r.beds].filter(Boolean).join(' · ')
+  const detailsId = `stay-room-${r.room_type_id}`
+
+  return (
+    <li className={`stay-room-row${selected ? ' is-selected' : ''}${blocked ? ' is-blocked' : ''}`}>
+      <button
+        type="button"
+        className="stay-room-head"
+        onClick={onToggle}
+        role={selectable ? 'radio' : undefined}
+        aria-checked={selectable ? selected : undefined}
+        aria-expanded={selectable ? undefined : expanded}
+        aria-controls={expanded ? detailsId : undefined}
+        aria-label={`${r.name}, ${formatFcfa(r.nightly_price)} / ${t('stays.perNight')}, ${status}`}
+        title={selectable ? t('stays.selectThisRoom') : expanded ? t('stays.rooms.hideDetails') : t('stays.rooms.showDetails')}
+      >
+        <span className="stay-room-thumb" aria-hidden="true">
+          {thumb ? <img src={thumb} alt="" loading="lazy" /> : <BedDouble size={24} />}
+        </span>
+        <span className="stay-room-info">
+          <span className="stay-room-name">{r.name}</span>
+          {!!facts && <span className="stay-room-facts">{facts}</span>}
+          <span className="stay-room-price">
+            <strong>{formatFcfa(r.nightly_price)}</strong>
+            <small> / {t('stays.perNight')}</small>
+            <span className={`stay-left stay-left--${statusClass}`}> · {status}</span>
+          </span>
+        </span>
+        {selectable ? (
+          // Radio: the room the bottom bar will book.
+          <span className="stay-room-radio" aria-hidden="true" />
+        ) : expanded ? (
+          <ChevronUp size={20} aria-hidden="true" />
+        ) : (
+          <ChevronDown size={20} aria-hidden="true" />
+        )}
+      </button>
+
+      {expanded && (
+        <div className="stay-room-details" id={detailsId}>
+          {!!r.images?.length && <RoomPhotos name={r.name} images={r.images} />}
+          <span className="stay-row-sub">
+            <BedDouble size={16} aria-hidden="true" />
+            {facts}
+          </span>
+          {r.description && <p className="stay-room-desc">{r.description}</p>}
+          {search.nights > 1 && !blocked && (
+            <span className="stay-row-sub">{t('stays.totalFor', { total: formatFcfa(r.nightly_price * search.nights), nights: nightsLabel(t, search.nights) })}</span>
+          )}
+          {blocked && <span className="stay-room-blocked">{status}</span>}
+          {children}
+        </div>
+      )}
+    </li>
+  )
+}
+
+/** Full-width room photos, one per swipe, with a "2 / 5" counter. */
+function RoomPhotos({ name, images }: { name: string; images: string[] }) {
+  const { t } = useLanguage()
+  const [index, setIndex] = useState(0)
+  const onScroll = (e: UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget
+    if (el.clientWidth) setIndex(Math.round(el.scrollLeft / el.clientWidth))
+  }
+  return (
+    <div className="stay-room-photos" role="group" aria-label={t('stays.rooms.photosOf', { name })}>
+      <div className="stay-room-photos-track" onScroll={onScroll} tabIndex={0}>
+        {images.map((src, i) => (
+          <img key={src} src={src} alt={t('stays.rooms.photoAlt', { name, n: i + 1 })} loading="lazy" />
+        ))}
+      </div>
+      {images.length > 1 && (
+        <span className="stay-room-photos-count" aria-hidden="true">
+          {t('propertyDetails.photoCounter', { current: Math.min(index + 1, images.length), total: images.length })}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/**
  * Booking inside an open room card. A free room is booked straight away:
  * with a deposit the room is held while the guest pays, then confirmed.
  * Either way the guest is reminded to message the host.
  */
 function RoomBooking({
   room,
+  propertyId,
+  initialNote,
   search,
   checkOut,
   locale,
@@ -293,6 +407,8 @@ function RoomBooking({
   onBarChange,
 }: {
   room: RoomAvailability
+  propertyId: string
+  initialNote?: string
   search: StaySearch
   checkOut: string
   locale: string
@@ -307,7 +423,7 @@ function RoomBooking({
   const navigate = useNavigate()
   const base = useStayBase()
   const [terms, setTerms] = useState<StayTerms>(NO_DEPOSIT_TERMS)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(initialNote ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
@@ -331,6 +447,18 @@ function RoomBooking({
 
   const submit = async () => {
     if (!user) {
+      // Keep the room, dates, party and message through sign-in; they come back to this card.
+      savePendingAction({
+        kind: 'stay',
+        propertyId,
+        roomTypeId: room.room_type_id,
+        roomName: room.name,
+        checkIn: search.checkIn,
+        nights: search.nights,
+        guests: search.guests,
+        note: note.trim(),
+        total: quote.total,
+      })
       navigate('/auth/login')
       return
     }
@@ -538,10 +666,11 @@ function RoomBooking({
       </label>
 
       <dl className="stay-rooms-book-sum">
-        <div>
+        <div className="is-line">
           <dt>{t('stays.nightsTimesPrice', { nights: search.nights, price: formatFcfa(room.nightly_price) })}</dt>
           <dd>{formatFcfa(quote.total)}</dd>
         </div>
+        <div className="is-total"><dt>{t('stays.receipt.total')}</dt><dd>{formatFcfa(quote.total)}</dd></div>
         {quote.atProperty > 0 && (
           <>
             <div className="is-sub"><dt>{t('stays.deposit.afterAccept')}</dt><dd>{formatFcfa(quote.deposit)}</dd></div>

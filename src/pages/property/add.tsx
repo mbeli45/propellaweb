@@ -16,6 +16,8 @@ import {
   isVideoFile,
 } from '@/utils/fileUtils'
 import './PropertyForm.css'
+import { useDialog } from '@/contexts/DialogContext'
+import { hasContactDetails, sizeLimitFor } from '@/components/listing/listingFormat'
 import { resolveTown } from '@/utils/towns'
 
 interface PropertyFormData {
@@ -63,6 +65,7 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
   const { user } = useAuth()
   const { colorScheme } = useThemeMode()
   const { t } = useLanguage()
+  const { confirm } = useDialog()
   const Colors = getColors(colorScheme)
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -236,6 +239,45 @@ export default function AddProperty({ propertyId, initialData, isEditMode = fals
     if (form.type === 'sale' && !form.landTitle) {
       setError(t('landTitle.required'))
       return
+    }
+    // Contact details belong in the profile: in the text they let guests skip
+    // the visit fee and are the usual route for scams.
+    if (hasContactDetails(form.title) || hasContactDetails(form.description)) {
+      setError(t('listingChecks.noContacts'))
+      return
+    }
+    if (form.type === 'rent') {
+      // Shown as typed, so it must be a real range: whole months, 1 to 24, min not above max.
+      const min = Number(form.advance_months_min || '6')
+      const max = Number(form.advance_months_max || '12')
+      const ok = (n: number) => Number.isInteger(n) && n >= 1 && n <= 24
+      if (!ok(min) || !ok(max)) {
+        setError(t('listingChecks.advanceRange'))
+        return
+      }
+      if (min > max) {
+        setError(t('listingChecks.advanceOrder'))
+        return
+      }
+    }
+    // Buyers compare on size: required for sales, land and houses. "0" is not a size.
+    const areaNum = parseFloat(form.area)
+    const needsArea = form.type !== 'stay' && (form.type === 'sale' || form.propertyType === 'land' || form.propertyType === 'house')
+    if (needsArea && !(areaNum > 0)) {
+      setError(t('listingChecks.areaRequired'))
+      return
+    }
+    // A size far above what the type allows is usually a typo: ask once before publishing.
+    const sizeLimit = form.type === 'stay' ? null : sizeLimitFor(form.propertyType)
+    if (sizeLimit && areaNum > sizeLimit) {
+      const keep = await confirm({
+        title: t('listingChecks.sizeTitle'),
+        message: t('listingChecks.sizeBody', { area: areaNum, limit: sizeLimit }),
+        variant: 'warning',
+        confirmText: t('listingChecks.sizeKeep'),
+        cancelText: t('listingChecks.sizeEdit'),
+      })
+      if (!keep) return
     }
     if (!isEditMode) {
       const hasAtLeastOneMedia = form.images.length > 0

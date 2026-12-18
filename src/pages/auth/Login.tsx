@@ -1,3 +1,4 @@
+import PendingActionCard, { usePendingAction } from '@/components/auth/PendingActionCard'
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
@@ -59,10 +60,14 @@ export default function Login() {
     }
   }, [email, password, signIn, navigate, t])
 
+  const { action: pendingAction, discard: discardPending } = usePendingAction()
+
   const handleSignUp = useCallback(() => {
     setError(null)
-    navigate('/auth/start')
-  }, [navigate])
+    // Signing up to finish a booking: they are a home seeker, so skip the
+    // "How will you use Propella?" step. Owners can switch later in Account.
+    navigate(pendingAction ? '/auth/signup?role=normal' : '/auth/start')
+  }, [navigate, pendingAction])
 
   const handleForgotPassword = useCallback(() => {
     navigate('/auth/forgot-password')
@@ -144,6 +149,9 @@ export default function Login() {
             </p>
           </div>
         </div>
+
+        {/* What they were booking, kept through sign-in. */}
+        <PendingActionCard action={pendingAction} onDiscard={discardPending} />
 
         {/* Message Display */}
         {error && (

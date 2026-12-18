@@ -8,71 +8,30 @@ import { getColors } from '@/constants/Colors'
 import { PropertyData } from './PropertyCard'
 import { formatPrice, calculateRentPrices } from '@/utils/shareUtils'
 import { isVideoUrl, separateMedia } from '@/utils/videoUtils'
-import { MapPin, BedDouble, Bath, Share2, Eye, ChevronUp, ChevronDown, LayoutGrid, Search, Heart, Play, Bookmark, CalendarCheck, ShieldCheck } from 'lucide-react'
+import { MapPin, BedDouble, Bath, Share2, Info, ChevronUp, ChevronDown, List, X, Heart, ThumbsUp, Play, CalendarCheck } from 'lucide-react'
 import { MessageIcon } from '@/components/ui/MessageIcon'
 import { useAuth } from '@/contexts/AuthContext'
-import { useSavedProperty } from '@/hooks/useSavedProperties'
+import { useSavedIds } from '@/hooks/useSavedProperties'
+import VerifiedBadge from '@/components/listing/VerifiedBadge'
+import { cleanTitle, shortLocation } from '@/components/listing/listingFormat'
 import { useShare } from '@/hooks/useShare'
 import { usePropertyLike } from '@/hooks/usePropertyLikes'
 import { isReservedByViewer } from '@/lib/propertyVisibility'
-import { formatLastVerified, isAvailabilityStale } from '@/hooks/usePropertyAvailability'
 import VideoPlayer from './VideoPlayer'
 import './PropertyFeedView.css'
 
 const SLIDE_TRANSITION = 'transform 0.22s cubic-bezier(0.2, 0, 0, 1)'
 const RENDER_WINDOW = 2 // Only render properties within ±2 of current index
 
-const ACTION_BUTTON_STYLE: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: '4px',
-  background: 'none',
-  border: 'none',
-  cursor: 'pointer',
-  padding: 0
-}
-
-const ACTION_ICON_STYLE: React.CSSProperties = {
-  width: '44px',
-  height: '36px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.6))'
-}
-
-/** Top-row icons: search and grid, plain like the action rail. */
-const TOP_ICON_STYLE: React.CSSProperties = {
-  flexShrink: 0,
-  width: '44px',
-  height: '44px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  background: 'none',
-  border: 'none',
-  borderRadius: '50%',
-  padding: 0,
-  cursor: 'pointer',
-  pointerEvents: 'auto',
-  filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.6))'
-}
-
-const ACTION_LABEL_STYLE: React.CSSProperties = {
-  fontSize: '11px',
-  color: '#fff',
-  fontWeight: 600,
-  textShadow: '0 2px 6px rgba(0,0,0,0.9)'
-}
-
-/** View / Like / Save / Share for the active slide, TikTok style: plain icons. */
+/** Save / Like / Share / Details for the active slide, on dark circles with labels. */
 function FeedActionRail({ property }: { property: PropertyData }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const { t } = useLanguage()
   const { isLiked, likeCount, toggleLike } = usePropertyLike(user?.id, property.id)
-  const { isSaved, toggleSaved } = useSavedProperty(user?.id, property.id)
+  // Saved is the same list as the hearts on cards and listing pages.
+  const { isSaved: isSavedId, toggle: toggleSavedId } = useSavedIds(user?.id)
+  const isSaved = isSavedId(property.id)
   const { shareProperty } = useShare()
 
   const promptSignIn = useSignInPrompt()
@@ -85,50 +44,44 @@ function FeedActionRail({ property }: { property: PropertyData }) {
   const saveLabel = isSaved ? t('saved.removeFromSaved', 'Remove from saved') : t('saved.addToSaved', 'Save property')
 
   return (
-    <div style={{
-      position: 'absolute',
-      right: '8px',
-      bottom: '160px',
-      zIndex: 10,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: '14px'
-    }}>
-      <button {...stop} onClick={(e) => { e.stopPropagation(); navigate(`/property/${property.id}`) }} style={ACTION_BUTTON_STYLE}>
-        <span style={ACTION_ICON_STYLE}><Eye size={30} color="#fff" /></span>
-        <span style={ACTION_LABEL_STYLE}>{t('feedView.viewDetails', 'View')}</span>
-      </button>
-
+    <div className="feed-rail">
       <button
         {...stop}
-        onClick={(e) => { e.stopPropagation(); if (requireAuth(t('auth.signInPromptLike'))) toggleLike() }}
-        style={ACTION_BUTTON_STYLE}
-        aria-pressed={isLiked}
-      >
-        <span style={ACTION_ICON_STYLE}>
-          <Heart size={30} color={isLiked ? '#FF3B5C' : '#fff'} fill={isLiked ? '#FF3B5C' : 'transparent'} />
-        </span>
-        <span style={ACTION_LABEL_STYLE}>{likeCount > 0 ? likeCount : t('feedView.like', 'Like')}</span>
-      </button>
-
-      <button
-        {...stop}
-        onClick={(e) => { e.stopPropagation(); if (requireAuth(t('auth.signInPromptSave'))) toggleSaved() }}
-        style={ACTION_BUTTON_STYLE}
+        type="button"
+        className="feed-rail-btn"
+        onClick={(e) => { e.stopPropagation(); if (requireAuth(t('auth.signInPromptSave'))) toggleSavedId(property.id) }}
         aria-pressed={isSaved}
         aria-label={saveLabel}
         title={saveLabel}
       >
-        <span style={ACTION_ICON_STYLE}>
-          <Bookmark size={30} color={isSaved ? '#FFC93C' : '#fff'} fill={isSaved ? '#FFC93C' : 'transparent'} />
+        <span className="feed-rail-circle">
+          <Heart size={24} color={isSaved ? '#FF3B5C' : '#fff'} fill={isSaved ? '#FF3B5C' : 'transparent'} />
         </span>
-        <span style={ACTION_LABEL_STYLE} aria-hidden="true">{isSaved ? t('feedView.saved', 'Saved') : t('feedView.save', 'Save')}</span>
+        <span className="feed-rail-label" aria-hidden="true">{isSaved ? t('feedView.saved', 'Saved') : t('feedView.save', 'Save')}</span>
       </button>
 
-      <button {...stop} onClick={(e) => { e.stopPropagation(); shareProperty(property as any) }} style={ACTION_BUTTON_STYLE}>
-        <span style={ACTION_ICON_STYLE}><Share2 size={30} color="#fff" /></span>
-        <span style={ACTION_LABEL_STYLE}>{t('feedView.share', 'Share')}</span>
+      <button
+        {...stop}
+        type="button"
+        className="feed-rail-btn"
+        onClick={(e) => { e.stopPropagation(); if (requireAuth(t('auth.signInPromptLike'))) toggleLike() }}
+        aria-pressed={isLiked}
+        aria-label={t('feedView.like', 'Like')}
+      >
+        <span className="feed-rail-circle">
+          <ThumbsUp size={24} color={isLiked ? '#60A5FA' : '#fff'} fill={isLiked ? '#60A5FA' : 'transparent'} />
+        </span>
+        <span className="feed-rail-label" aria-hidden="true">{likeCount > 0 ? likeCount : t('feedView.like', 'Like')}</span>
+      </button>
+
+      <button {...stop} type="button" className="feed-rail-btn" onClick={(e) => { e.stopPropagation(); shareProperty(property as any) }}>
+        <span className="feed-rail-circle"><Share2 size={24} color="#fff" /></span>
+        <span className="feed-rail-label">{t('feedView.share', 'Share')}</span>
+      </button>
+
+      <button {...stop} type="button" className="feed-rail-btn" onClick={(e) => { e.stopPropagation(); navigate(`/property/${property.id}`) }}>
+        <span className="feed-rail-circle"><Info size={24} color="#fff" /></span>
+        <span className="feed-rail-label">{t('feedView.details', 'Details')}</span>
       </button>
     </div>
   )
@@ -139,11 +92,13 @@ interface PropertyFeedViewProps {
   loading?: boolean
   onLoadMore?: () => void
   hasMore?: boolean
+  /**
+   * Leaves the feed for the list: the close X, the "List" pill and the
+   * Escape key all call it.
+   */
   onSwitchToGrid?: () => void
-  /** Left of the top row, e.g. the Properties | Stays switch. */
+  /** Centre of the top row, e.g. the Properties | Stays switch. */
   header?: React.ReactNode
-  /** Search icon: the host leaves the feed and focuses its search box. */
-  onOpenSearch?: () => void
 }
 
 export default function PropertyFeedView({
@@ -153,10 +108,9 @@ export default function PropertyFeedView({
   hasMore = false,
   onSwitchToGrid,
   header,
-  onOpenSearch
 }: PropertyFeedViewProps) {
   const { colorScheme } = useThemeMode()
-  const { t, currentLanguage } = useLanguage()
+  const { t } = useLanguage()
   const Colors = getColors(colorScheme)
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -505,47 +459,51 @@ export default function PropertyFeedView({
     }
   }, [currentPropertyIndex, currentProperty])
 
-  // Top row: Properties | Stays, then search and grid. Search takes the guest
-  // to the grid with its search box focused.
+  // Escape leaves the feed for the list, like Back in the app.
+  useEffect(() => {
+    if (!onSwitchToGrid) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.fullscreenElement) onSwitchToGrid()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onSwitchToGrid])
+
+  // Top row: close on the left, Properties | Stays in the middle, a labelled
+  // "List" pill on the right. Both side buttons go back to the list.
   const topRow = (
       <div
-        style={{
-          position: 'absolute',
-          top: '12px',
-          left: '12px',
-          right: '8px',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '4px',
-          minHeight: '44px'
-        }}
+        className="feed-top-row"
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >
-        <div style={{ flex: 1, minWidth: 0 }}>{header}</div>
-        {onOpenSearch && (
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onOpenSearch() }}
-            style={TOP_ICON_STYLE}
-            aria-label={t('feedView.search', 'Search')}
-            title={t('feedView.search', 'Search')}
-          >
-            <Search size={26} color="#fff" />
-          </button>
-        )}
-        {onSwitchToGrid && (
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onSwitchToGrid() }}
-            style={TOP_ICON_STYLE}
-            aria-label={t('home.modeBrowse', 'Browse')}
-            title={t('home.modeBrowse', 'Browse')}
-          >
-            <LayoutGrid size={26} color="#fff" />
-          </button>
-        )}
+        <div className="feed-top-side">
+          {onSwitchToGrid && (
+            <button
+              type="button"
+              className="feed-top-close"
+              onClick={(e) => { e.stopPropagation(); onSwitchToGrid() }}
+              aria-label={t('feedView.close', 'Close video tours')}
+              title={t('feedView.close', 'Close video tours')}
+            >
+              <X size={22} color="#fff" />
+            </button>
+          )}
+        </div>
+        <div className="feed-top-center">{header}</div>
+        <div className="feed-top-side feed-top-side--end">
+          {onSwitchToGrid && (
+            <button
+              type="button"
+              className="feed-top-list"
+              onClick={(e) => { e.stopPropagation(); onSwitchToGrid() }}
+              aria-label={t('feedView.showList', 'Show as list')}
+            >
+              <List size={16} color="#fff" aria-hidden="true" />
+              <span>{t('feedView.list', 'List')}</span>
+            </button>
+          )}
+        </div>
       </div>
   )
 
@@ -841,6 +799,9 @@ export default function PropertyFeedView({
               {/* Property overlay — only rendered for the active slide */}
               {propIndex === currentPropertyIndex && (
                 <>
+                  {/* Dark gradients behind the top row and the caption keep white text readable on bright video. */}
+                  <div className="feed-scrim feed-scrim--top" aria-hidden="true" />
+                  <div className="feed-scrim feed-scrim--bottom" aria-hidden="true" />
                   {/* Caption: full width. The action rail sits well above this
                       block, so only the text keeps clear of it. */}
                   <div
@@ -888,48 +849,20 @@ export default function PropertyFeedView({
                     )}
 
                     {/* Property info — matches mobile's tightened caption */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingRight: '64px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingRight: '72px' }}>
                       {/* Sits above the title so it reads before the listing itself. */}
-                      <span
-                        style={{
-                          alignSelf: 'flex-start',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          maxWidth: '100%',
-                          backgroundColor: 'rgba(0, 0, 0, 0.55)',
-                          borderRadius: '999px',
-                          padding: '3px 8px',
-                          color: '#fff',
-                          fontSize: '10px',
-                          fontWeight: 600,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }}
-                      >
-                        <ShieldCheck
-                          size={12}
-                          color={isAvailabilityStale(property.availability_confirmed_at) ? '#FCD34D' : '#6EE7B7'}
-                        />
-                        {formatLastVerified(property.availability_confirmed_at, t, currentLanguage)}
+                      <span style={{ alignSelf: 'flex-start' }}>
+                        <VerifiedBadge confirmedAt={property.availability_confirmed_at} onPhoto />
                       </span>
 
-                      <h2 style={{
-                        fontSize: '14px',
-                        fontWeight: '700',
-                        color: '#fff',
-                        margin: 0,
-                        textShadow: '0 2px 6px rgba(0,0,0,0.9)',
-                        lineHeight: '1.35'
-                      }}>
-                        {property.title || t('property.untitledProperty')}
+                      <h2 className="feed-caption-title">
+                        {cleanTitle(property.title) || t('property.untitledProperty')}
                       </h2>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <MapPin size={14} color="#fff" />
-                        <span style={{ fontSize: '12px', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
-                          {property.location || t('property.locationNotSpecified')}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                        <MapPin size={16} color="#fff" style={{ flexShrink: 0 }} />
+                        <span className="feed-caption-place">
+                          {shortLocation(property) || property.location || t('property.locationNotSpecified')}
                         </span>
                       </div>
 
@@ -938,7 +871,7 @@ export default function PropertyFeedView({
                           {property.bedrooms && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                               <BedDouble size={14} color="#fff" />
-                              <span style={{ fontSize: '11px', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
+                              <span style={{ fontSize: '13px', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
                                 {property.bedrooms}
                               </span>
                             </div>
@@ -946,13 +879,13 @@ export default function PropertyFeedView({
                           {property.bathrooms && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                               <Bath size={14} color="#fff" />
-                              <span style={{ fontSize: '11px', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
+                              <span style={{ fontSize: '13px', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
                                 {property.bathrooms}
                               </span>
                             </div>
                           )}
                           {property.area && (
-                            <span style={{ fontSize: '11px', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
+                            <span style={{ fontSize: '13px', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
                               {property.area} m²
                             </span>
                           )}
@@ -962,12 +895,12 @@ export default function PropertyFeedView({
                       {property.type === 'rent' ? (() => {
                         const { monthlyPrice } = calculateRentPrices(property.price, property.rent_period)
                         return (
-                          <span style={{ fontSize: '16px', fontWeight: '700', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
+                          <span style={{ fontSize: '20px', fontWeight: '700', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
                             {formatPrice(monthlyPrice)} / {t('propertyCard.month')}
                           </span>
                         )
                       })() : (
-                        <span style={{ fontSize: '16px', fontWeight: '700', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
+                        <span style={{ fontSize: '20px', fontWeight: '700', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
                           {property.type === 'stay' ? t('stays.fromPerNight', { price: formatPrice(property.price) }) : formatPrice(property.price)}
                         </span>
                       )}
@@ -995,13 +928,14 @@ export default function PropertyFeedView({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '6px',
-                        padding: '11px 14px',
-                        borderRadius: '999px',
+                        gap: '8px',
+                        minHeight: '48px',
+                        padding: '0 16px',
+                        borderRadius: '12px',
                         border: 'none',
                         backgroundColor: '#004aad',
                         color: '#fff',
-                        fontSize: '13px',
+                        fontSize: '15px',
                         fontWeight: 700,
                         whiteSpace: 'nowrap',
                         cursor: 'pointer',

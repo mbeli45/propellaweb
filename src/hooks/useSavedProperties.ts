@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { supabase } from '@/lib/supabase'
 import { PropertyData } from '@/components/PropertyCard'
 import { captureException } from '@/lib/sentry'
@@ -76,6 +76,98 @@ const transformProperty = (property: any): PropertyData => ({
 })
 
 /**
+ * Saved property ids for the signed-in user, loaded once and shared by every
+ * card heart and the details page, so a list of 20 cards costs one query.
+ */
+const savedStore = {
+  userId: null as string | null,
+  ids: new Set<string>(),
+  loading: null as Promise<void> | null,
+  pending: new Set<string>(),
+  listeners: new Set<() => void>(),
+  version: 0,
+}
+
+function emitSaved() {
+  savedStore.version += 1
+  savedStore.listeners.forEach((l) => l())
+}
+
+function loadSavedIds(userId: string) {
+  if (savedStore.userId === userId && savedStore.loading) return savedStore.loading
+  savedStore.userId = userId
+  savedStore.ids = new Set()
+  savedStore.loading = (async () => {
+    const { data, error } = await supabase.from('saved_properties').select('property_id').eq('user_id', userId)
+    if (savedStore.userId !== userId) return
+    if (error) {
+      captureException(error, { context: 'savedStore.load', userId })
+      savedStore.loading = null
+      return
+    }
+    savedStore.ids = new Set((data || []).map((r: any) => r.property_id))
+    emitSaved()
+  })()
+  return savedStore.loading
+}
+
+/** Keeps the shared store in step when a property is (un)saved elsewhere. */
+export function setSavedLocally(propertyId: string, saved: boolean) {
+  if (saved) savedStore.ids.add(propertyId)
+  else savedStore.ids.delete(propertyId)
+  emitSaved()
+}
+
+export function useSavedIds(userId: string | undefined) {
+  useEffect(() => {
+    if (!userId) {
+      if (savedStore.userId) {
+        savedStore.userId = null
+        savedStore.ids = new Set()
+        savedStore.loading = null
+        emitSaved()
+      }
+      return
+    }
+    loadSavedIds(userId)
+  }, [userId])
+
+  useSyncExternalStore(
+    (l) => {
+      savedStore.listeners.add(l)
+      return () => { savedStore.listeners.delete(l) }
+    },
+    () => savedStore.version,
+    () => savedStore.version,
+  )
+
+  const isSaved = useCallback((id: string) => !!userId && savedStore.ids.has(id), [userId])
+
+  const toggle = useCallback(async (propertyId: string) => {
+    if (!userId) return { ok: false as const, requiresAuth: true }
+    if (savedStore.pending.has(propertyId)) return { ok: false as const, requiresAuth: false }
+    const next = !savedStore.ids.has(propertyId)
+    savedStore.pending.add(propertyId)
+    setSavedLocally(propertyId, next)
+    try {
+      const { error } = next
+        ? await supabase.from('saved_properties').upsert({ user_id: userId, property_id: propertyId }, { onConflict: 'user_id,property_id' })
+        : await supabase.from('saved_properties').delete().eq('user_id', userId).eq('property_id', propertyId)
+      if (error) throw error
+      return { ok: true as const, isSaved: next }
+    } catch (e: any) {
+      setSavedLocally(propertyId, !next)
+      captureException(e, { context: 'savedStore.toggle', userId, propertyId })
+      return { ok: false as const, requiresAuth: false, error: e?.message as string | undefined }
+    } finally {
+      savedStore.pending.delete(propertyId)
+    }
+  }, [userId])
+
+  return { isSaved, toggle }
+}
+
+/**
  * Full list of a user's bookmarked properties, newest first.
  */
 export function useSavedProperties(userId: string | undefined) {
@@ -141,6 +233,7 @@ export function useSavedProperties(userId: string | undefined) {
         setError(deleteError.message)
         return false
       }
+      setSavedLocally(propertyId, false)
 
       return true
     },
@@ -210,6 +303,7 @@ export function useSavedProperty(userId: string | undefined, propertyId: string 
           .eq('property_id', propertyId)
         if (error) throw error
       }
+      setSavedLocally(propertyId, next)
       return { ok: true as const, isSaved: next }
     } catch (e: any) {
       setIsSaved(!next)

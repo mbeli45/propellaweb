@@ -20,7 +20,7 @@
 /* Day strip */
 .stay-days { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
 .stay-day { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 0; border-radius: 12px; border: 1px solid var(--rsv-line); background: var(--rsv-surface); color: var(--rsv-ink); font: inherit; cursor: pointer; }
-.stay-day span { font-size: 11px; font-weight: 600; color: var(--rsv-faint); text-transform: uppercase; }
+.stay-day span { font-size: 12px; font-weight: 500; color: var(--rsv-muted, #4b5563); }
 .stay-day strong { font-size: 18px; }
 .stay-day.is-active { background: var(--rsv-primary); border-color: var(--rsv-primary); color: #fff; }
 .stay-day.is-active span { color: #fff; }
@@ -374,3 +374,36 @@
 .stay-confirm-remind button:focus-visible { outline: 3px solid var(--color-primary-400, #3387ff); outline-offset: 2px; }
 .stay-code-input { font-size: 22px !important; font-weight: 700; letter-spacing: 4px; text-align: center; text-transform: uppercase; }
 .stay-mine { display: grid; gap: 10px; margin-bottom: 16px; }
+
+/* Rooms as compact rows: photo, name, sleeps, price and what's left, with a
+   radio. A row opens in place for photos, details and the booking. */
+.stay-room-row { list-style: none; border-radius: 14px; border: 1px solid var(--rsv-line, #e5e7eb); background: var(--rsv-surface, #fff); overflow: hidden; }
+.stay-room-row.is-selected { border: 2px solid var(--rsv-primary, #004aad); background: var(--color-primary-50, #e6f0ff); }
+.stay-room-head { width: 100%; min-height: 92px; display: flex; align-items: center; gap: 12px; padding: 10px; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.stay-room-head:focus-visible { outline: 2px solid var(--rsv-primary, #004aad); outline-offset: -2px; border-radius: 12px; }
+.stay-room-head > svg { flex-shrink: 0; color: var(--rsv-muted, #4b5563); }
+.stay-room-thumb { width: 72px; height: 72px; flex-shrink: 0; border-radius: 10px; overflow: hidden; background: var(--rsv-ground, #f3f4f6); display: flex; align-items: center; justify-content: center; color: var(--rsv-faint, #6b7280); }
+.stay-room-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.stay-room-row.is-blocked .stay-room-thumb { opacity: 0.6; }
+.stay-room-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.stay-room-info > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stay-room-facts { font-size: 13px; color: var(--rsv-muted, #4b5563); }
+.stay-room-price { font-size: 14px; color: var(--rsv-ink, #111827); }
+.stay-room-price small { font-size: 13px; color: var(--rsv-muted, #4b5563); }
+.stay-room-price .stay-left { font-size: 13px; font-weight: 600; }
+.stay-room-radio { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--color-neutral-400, #9ca3af); display: flex; align-items: center; justify-content: center; }
+.stay-room-row.is-selected .stay-room-radio { border-color: var(--rsv-primary, #004aad); }
+.stay-room-row.is-selected .stay-room-radio::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--rsv-primary, #004aad); }
+.stay-room-details { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 14px; }
+.stay-room-details .stay-room-desc { font-size: 14px; line-height: 20px; color: var(--color-neutral-700, #374151); }
+.stay-room-blocked { font-size: 13px; font-weight: 600; color: var(--color-neutral-700, #374151); }
+.stay-room-details .stay-rooms-book { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--color-primary-100, #cce1ff); }
+.stay-room-photos { position: relative; height: 200px; border-radius: 12px; overflow: hidden; background: var(--rsv-ground, #f3f4f6); }
+.stay-room-photos-track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.stay-room-photos-track::-webkit-scrollbar { display: none; }
+.stay-room-photos-track:focus-visible { outline: 2px solid var(--rsv-primary, #004aad); outline-offset: -2px; }
+.stay-room-photos-track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; }
+.stay-room-photos-count { position: absolute; right: 10px; bottom: 10px; min-height: 24px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 12px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 12px; font-weight: 600; pointer-events: none; }
+.stay-rooms-book-sum > div.is-line { font-size: 14px; font-weight: 400; color: var(--color-neutral-700, #374151); }
+.stay-rooms-book-sum > div.is-total { padding-top: 8px; border-top: 1px solid var(--rsv-line, #e5e7eb); font-size: 16px; }
+.stay-rooms-book-sum > div.is-total dd { color: var(--rsv-primary, #004aad); }

@@ -9,8 +9,7 @@ import { useStayAvailability } from '@/hooks/useStayAvailability'
 import PropertyCard, { PropertyData } from '@/components/PropertyCard'
 import PropertyFeedView from '@/components/PropertyFeedView'
 import MarketSwitch from '@/components/MarketSwitch'
-import { BrowseHead, BrowseTab, BrowseTabs, FloatingActions, Rail, RailItem, SearchPill, useFeedSignal, useHomeView, useIsDesktop } from '@/components/browse/Browse'
-import { PropertyCardSkeleton } from '@/components/skeletons'
+import { BrowseHead, BrowseTab, BrowseTabs, FloatingActions, Rail, RailItem, RailSkeleton, SearchPill, useFeedSignal, useHomeView, useIsDesktop } from '@/components/browse/Browse'
 import { DayStrip, Stepper, guestsLabel, nightsLabel, useStayBase } from '@/components/stays/StayUI'
 import { POPULAR_TOWNS, resolveTown, townSearchTerms } from '@/utils/towns'
 import { STAY_KINDS, StayBooking, StayKind, addDays, displayStatus, fetchMyStays, formatStayDay, formatStayRange, todayISO } from '@/lib/stays'
@@ -122,7 +121,6 @@ export default function StaysHome({ mapPath }: { mapPath: string }) {
           loading={loading}
           header={isDesktop ? undefined : <MarketSwitch overlay />}
           onSwitchToGrid={() => setFeed(false)}
-          onOpenSearch={() => { setFeed(false); window.setTimeout(() => document.querySelector<HTMLInputElement>('.browse-search input')?.focus(), 60) }}
         />
       </div>
     )
@@ -145,7 +143,7 @@ export default function StaysHome({ mapPath }: { mapPath: string }) {
   return (
     <div className="home-container browse-page stays-home">
       <div className="browse-top">
-        <BrowseHead onFeed={results.length > 0 ? () => setFeed(true) : undefined} feedLabel={t('feedView.videoFeed')}>
+        <BrowseHead onFeed={results.length > 0 ? () => setFeed(true) : undefined} feedLabel={t('feedView.videoTours')}>
           <MarketSwitch tabs />
         </BrowseHead>
         <SearchPill
@@ -189,7 +187,11 @@ export default function StaysHome({ mapPath }: { mapPath: string }) {
             )}
           </div>
         )}
-        <BrowseTabs<StayKind> tabs={tabs} value={kind} onChange={setKind} label={t('staysHome.allKinds')} />
+        <BrowseTabs<StayKind> tabs={tabs} value={kind} onChange={(next) => {
+          // A new kind starts at its first stay, not where the last list was scrolled to.
+          setKind(next)
+          window.scrollTo({ top: 0 })
+        }} label={t('staysHome.allKinds')} />
       </div>
 
       {nextStay && !filtering && (
@@ -205,7 +207,10 @@ export default function StaysHome({ mapPath }: { mapPath: string }) {
       )}
 
       {loading && stays.length === 0 ? (
-        <PropertyCardSkeleton count={6} gridClassName="property-grid" />
+        <div>
+          <RailSkeleton />
+          <RailSkeleton />
+        </div>
       ) : error && stays.length === 0 ? (
         <Empty title={t('home.failedToLoadProperties')} text={error} />
       ) : stays.length === 0 ? (
@@ -276,7 +281,7 @@ export function StaysDoorway() {
   const { setMarket } = useMarket()
   return (
     <button type="button" className="stays-doorway" onClick={() => { setMarket('stays'); window.scrollTo({ top: 0 }) }}>
-      <BedDouble size={22} aria-hidden="true" />
+      <span className="stays-doorway-icon" aria-hidden="true"><BedDouble size={24} /></span>
       <span className="stays-doorway-body">
         <strong>{t('staysHome.doorwayTitle')}</strong>
         <span>{t('staysHome.doorwayText')}</span>

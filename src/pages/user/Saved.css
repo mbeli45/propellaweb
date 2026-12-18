@@ -103,3 +103,14 @@
   /* Phones: the empty state sits on the page, not in a box. */
   .saved-container .saved-empty { border: 0; background: transparent !important; padding-top: 32px; }
 }
+
+.saved-empty-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary-50);
+  margin-bottom: 4px;
+}

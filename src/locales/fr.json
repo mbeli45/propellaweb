@@ -1,4 +1,172 @@
 {
+  "mapControls": {
+    "useMyLocation": "Utiliser ma position",
+    "locationTitle": "Voir les biens près de vous",
+    "locationBody": "Propella utilise votre position seulement quand la carte est ouverte, pour montrer les biens autour de vous.",
+    "notNow": "Pas maintenant",
+    "continue": "Continuer",
+    "deniedTitle": "Localisation désactivée",
+    "deniedBody": "Vous pouvez toujours chercher par ville, ou autoriser la localisation pour Propella dans les réglages.",
+    "errorTitle": "La carte n’a pas pu se charger",
+    "slow": "La carte met trop de temps. Vérifiez votre connexion et réessayez.",
+    "failed": "Un problème est survenu au chargement de la carte.",
+    "retry": "Réessayer",
+    "loading": "Chargement de la carte…",
+    "locating": "Recherche de votre position…",
+    "loadingPins": "Chargement des annonces sur la carte…"
+  },
+  "roles": {
+    "normal": "Chercheur de logement",
+    "agent": "Agent",
+    "landlord": "Propriétaire",
+    "host": "Hôte",
+    "admin": "Admin"
+  },
+  "listingChecks": {
+    "noContacts": "Retirez les numéros de téléphone, e-mails et liens WhatsApp du titre et de la description. Les clients vous contactent via Propella ; votre numéro est dans votre profil.",
+    "advanceRange": "L’avance doit être comprise entre 1 et 24 mois.",
+    "advanceOrder": "L’avance minimale ne peut pas dépasser l’avance maximale.",
+    "areaRequired": "Ajoutez la surface en m². Acheteurs et locataires comparent les biens avec.",
+    "sizeTitle": "Cette surface est-elle correcte ?",
+    "sizeBody": "{{area}} m² est inhabituel pour ce type de bien (la plupart font moins de {{limit}} m²). Vérifiez s’il y a une faute de frappe.",
+    "sizeEdit": "Modifier la surface",
+    "sizeKeep": "C’est correct"
+  },
+  "pendingAction": {
+    "stay": "Connectez-vous pour réserver {{room}}, {{dates}}, {{total}}.",
+    "visit": "Connectez-vous pour réserver une visite de {{title}}. Frais de visite {{fee}}.",
+    "saved": "Votre choix est gardé.",
+    "discard": "Oublier cette réservation"
+  },
+  "searchSheet": {
+    "title": "Filtres",
+    "modes": {
+      "rent": "Louer",
+      "buy": "Acheter",
+      "land": "Terrain"
+    },
+    "propertyType": "Type de bien",
+    "standing": "Catégorie",
+    "monthlyRent": "Loyer mensuel (FCFA)",
+    "salePrice": "Prix de vente (FCFA)",
+    "landPrice": "Prix du terrain (FCFA)",
+    "range": "{{min}} à {{max}}",
+    "noMax": "Sans max",
+    "min": "Prix minimum",
+    "max": "Prix maximum",
+    "pickMode": "Choisissez Louer, Acheter ou Terrain pour fixer un budget.",
+    "bedrooms": "Chambres",
+    "bedroomsHint": "Biens avec au moins ce nombre de chambres.",
+    "more": "Annonces",
+    "verifiedOnly": "Annonces vérifiées uniquement",
+    "verifiedOnlyHint": "Confirmées disponibles ces 14 derniers jours",
+    "verifiedChip": "Vérifiées uniquement",
+    "reset": "Réinitialiser",
+    "showHomes": "Voir les biens",
+    "showOne": "Voir 1 bien",
+    "showMany": "Voir {{n}} biens",
+    "noMatch": "Aucun bien : élargissez la recherche",
+    "sortTitle": "Trier par",
+    "sortLabel": "Tri : {{value}}",
+    "sort": {
+      "newest": "Plus récents",
+      "price_asc": "Prix croissant",
+      "price_desc": "Prix décroissant"
+    },
+    "sortShort": {
+      "newest": "Récents",
+      "price_asc": "Prix croissant",
+      "price_desc": "Prix décroissant"
+    },
+    "filtersCount": "Filtres ({{count}})",
+    "map": "Carte",
+    "homesInOne": "1 bien à {{place}}",
+    "homesInMany": "{{n}} biens à {{place}}",
+    "homesOne": "1 bien",
+    "homesMany": "{{n}} biens",
+    "removeFilter": "Retirer {{label}}",
+    "noneFor": "Aucun bien trouvé pour « {{term}} »",
+    "noneTitle": "Aucun bien ne correspond",
+    "noneBody": "Essayez une autre ville ou un autre quartier, ou vérifiez l’orthographe.",
+    "noneBodyFilters": "Essayez de retirer un de ces filtres.",
+    "clearSearch": "Effacer la recherche",
+    "tryTown": "Ou cherchez ailleurs :"
+  },
+  "listing": {
+    "noReviewsYet": "Nouveau · pas encore d’avis",
+    "showAllAmenities": "Voir les {{n}} équipements",
+    "forRent": "À louer",
+    "forSale": "À vendre",
+    "perNight": "nuit",
+    "perMonth": "mois",
+    "perMonthShort": "mois",
+    "perYear": "{{amount}} par an",
+    "perSqm": "{{amount}} le m²",
+    "fromPrice": "Dès {{price}}",
+    "fromLabel": "À partir de",
+    "fromAmount": "dès {{amount}}",
+    "moveInFrom": "Entrée dès {{amount}} ({{advance}} d’avance)",
+    "advanceOneMonth": "1 mois",
+    "advanceMonthsN": "{{n}} mois",
+    "advanceRange": "{{min}} à {{max}} mois",
+    "noPhoto": "Pas encore de photo",
+    "video": "Vidéo",
+    "moreOptions": "Plus d’options",
+    "share": "Partager",
+    "showCards": "Afficher en cartes",
+    "showList": "Afficher en liste",
+    "seeAll": "Tout voir",
+    "types": {
+      "single_room": "Chambre",
+      "room": "Chambre",
+      "studio": "Studio",
+      "apartment": "Appartement",
+      "house": "Maison",
+      "villa": "Villa",
+      "duplex": "Duplex",
+      "land": "Terrain",
+      "shop": "Boutique"
+    },
+    "badge": {
+      "verified": "Vérifié",
+      "checked": "Contrôlé",
+      "notVerified": "Non vérifié",
+      "today": "Vérifié aujourd’hui",
+      "yesterday": "Vérifié hier",
+      "daysAgo": "Vérifié il y a {{days}} jours",
+      "checkedOn": "Contrôlé le {{date}}"
+    },
+    "standing": {
+      "budget": "Budget",
+      "standard": "Standard",
+      "premium": "Premium",
+      "luxury": "Luxe"
+    },
+    "moveInCost": "Coût d’entrée",
+    "advance": "Avance",
+    "advanceToPay": "Avance à payer",
+    "askLandlord": "Demandez au bailleur",
+    "notConfirmed": "Non confirmé par le propriétaire",
+    "caution": "Caution",
+    "agencyFee": "Frais d’agence",
+    "notListed": "Non indiqués",
+    "type": "Type",
+    "notGiven": "non indiqué",
+    "typeDiffers": "Le type ne correspond pas au titre : vérifiez auprès du bailleur",
+    "contactHidden": "[contact masqué : réservez une visite pour écrire à l’agent]",
+    "feeInfoTitle": "Frais de visite {{amount}}",
+    "feeInfoPay": "Paiement par MTN Mobile Money ou Orange Money.",
+    "readMore": "Lire la suite",
+    "showLess": "Réduire",
+    "translate": "Traduire",
+    "bookVisit": "Réserver la visite",
+    "visitFeeLine": "Frais de visite {{amount}}",
+    "editListing": "Modifier l’annonce",
+    "listingId": "Annonce n° {{id}}"
+  },
+  "from": {
+    "enterTown": "ex: Yaoundé, Douala, Buea"
+  },
   "common": {
     "loading": "Chargement...",
     "uploading": "Téléchargement...",
@@ -32,6 +200,9 @@
     "anonymous": "Anonyme"
   },
   "auth": {
+    "socialHint": "La connexion avec Google ou Apple peut ouvrir une fenêtre sécurisée ou le navigateur, puis vous ramène ici automatiquement.",
+    "enterPassword": "Entrez votre mot de passe",
+    "enterEmail": "Entrez votre e-mail",
     "signInPromptTitle": "Connectez-vous pour continuer",
     "signInPromptLike": "Connectez-vous pour aimer des annonces.",
     "signInPromptSave": "Connectez-vous pour enregistrer des annonces et les retrouver plus tard.",
@@ -83,6 +254,8 @@
     "continueWithApple": "Continuer avec Apple"
   },
   "signup": {
+    "findHomeFooter": "Rejoignez des milliers d'utilisateurs qui trouvent leur logement idéal sur Propella",
+    "joinPropella": "Rejoignez Propella pour découvrir des biens immobiliers exceptionnels",
     "continueWithGoogle": "Continuer avec Google",
     "continueWithApple": "Continuer avec Apple",
     "atLeast8Characters": "Au moins 8 caractères",
@@ -125,6 +298,10 @@
     "acceptToContinue": "Accepter pour continuer"
   },
   "moderation": {
+    "signInButton": "Se connecter",
+    "signInPrompt": "Vous devez avoir un compte pour signaler ou bloquer. Nous vous ramènerons ici après la connexion.",
+    "signInToBlock": "Connectez-vous pour bloquer cet utilisateur",
+    "signInToReport": "Connectez-vous pour signaler ce contenu",
     "report": "Signaler",
     "reportContent": "Signaler le contenu",
     "reportUser": "Signaler l'utilisateur",
@@ -174,6 +351,7 @@
     "adminNoReports": "Aucun signalement."
   },
   "navigation": {
+    "saved": "Favoris",
     "home": "Accueil",
     "profile": "Profil",
     "messages": "Messages",
@@ -187,6 +365,30 @@
     "listings": "Annonces"
   },
   "property": {
+    "chooseFromFiles": "Choisir depuis les fichiers",
+    "galleryFailedMessage": "Votre galerie n'a pas pu ouvrir les photos ou vidéos sélectionnées. Si elles sont stockées dans iCloud ou un autre service cloud, téléchargez-les sur votre appareil et réessayez, ou choisissez une copie enregistrée dans Fichiers.",
+    "draftDaysAgo": "Il y a {{count}} j",
+    "draftHoursAgo": "Il y a {{count}} h",
+    "draftMinutesAgo": "Il y a {{count}} min",
+    "draftJustNow": "À l’instant",
+    "draftDelete": "Supprimer",
+    "draftCancel": "Annuler",
+    "draftDeleteMessage": "Cette action est irréversible.",
+    "draftDeleteTitle": "Supprimer le brouillon ?",
+    "draftNotFoundMessage": "Ce brouillon n’existe plus.",
+    "draftNotFoundTitle": "Brouillon introuvable",
+    "draftNothingMessage": "Ajoutez un titre, une description, un lieu ou au moins une photo.",
+    "draftNothingTitle": "Rien à enregistrer",
+    "draftSavedMessage": "Vous pouvez reprendre cette annonce dans Brouillons.",
+    "draftSavedTitle": "Brouillon enregistré",
+    "saveDraft": "Enregistrer le brouillon",
+    "draftsEmpty": "Aucun brouillon. Enregistrez depuis l’écran d’ajout pour continuer plus tard.",
+    "draftNew": "Nouveau",
+    "draftsTitle": "Brouillons",
+    "mediaPickFailed": "Veuillez réessayer.",
+    "mediaPickFailedTitle": "Impossible d'ajouter le média",
+    "someMediaSkippedMessage": "{{failed}} élément(s) n'ont pas pu être lus et ont été ignorés.",
+    "someMediaSkippedTitle": "Certains éléments ont été ignorés",
     "title": "Propriété",
     "addProperty": "Ajouter une propriété",
     "editProperty": "Modifier la propriété",
@@ -263,6 +465,7 @@
     "squareMeters": "m²"
   },
   "propertyForm": {
+    "addMedia": "Ajouter Photo/Vidéo",
     "basicInformation": "Informations de base",
     "location": "Emplacement",
     "propertyType": "Type de propriété",
@@ -321,6 +524,7 @@
     "previewCounter": "{{current}}/{{total}}"
   },
   "messages": {
+    "escrowProtection": "Protection escrow de bout en bout",
     "title": "Messages",
     "chat": "Chat",
     "newMessage": "Nouveau message",
@@ -343,7 +547,7 @@
     "searchOrStartNewChat": "Rechercher ou démarrer un nouveau chat",
     "noConversations": "Aucune conversation pour le moment",
     "startChattingWithClients": "Commencez à discuter avec les clients pour les aider à trouver leur propriété parfaite.",
-    "startChattingWithAgents": "Commencez à discuter avec les agents et propriétaires pour obtenir de l'aide dans votre recherche de propriété.",
+    "startChattingWithAgents": "Les discussions partent d’une annonce : écrivez à un hôte depuis un séjour, ou à l’agent une fois la visite réservée.",
     "typeMessage": "Tapez un message...",
     "loadingChat": "Chargement du chat...",
     "unableToLoadChat": "Impossible de charger le chat",
@@ -672,6 +876,8 @@
     "exploreAsGuest": "Explorer en tant qu'invité"
   },
   "home": {
+    "listView": "Vue Liste",
+    "feedView": "Vue Fil",
     "welcomeBack": "Bon retour, {{name}} !",
     "welcomeSubtext": "Trouvez votre maison parfaite au Cameroun",
     "searchPlaceholder": "Trouvez votre maison de rêve...",
@@ -827,6 +1033,7 @@
     "allRequiredDocumentsUploaded": "✅ Tous les documents requis téléchargés ! Prêt à soumettre pour vérification."
   },
   "propertyDetails": {
+    "agentMissing": "Les informations de l’agent sont manquantes.",
     "couldNotShareProperty": "Impossible de partager la propriété",
     "call": "Appeler",
     "thisWouldInitiateCall": "Cela initierait un appel",
@@ -897,6 +1104,7 @@
     "phoneHint": "Entrez un numéro MTN (6xxx) ou Orange (9xxx) sans code pays"
   },
   "agent": {
+    "statBookings": "Visites",
     "totalListings": "Total des annonces",
     "available": "Disponible",
     "views": "Vues",
@@ -918,6 +1126,32 @@
     "loadingYourProperties": "Chargement de vos propriétés..."
   },
   "explore": {
+    "areaAlertsSignIn": "Connectez-vous pour gérer vos alertes zone.",
+    "areaAlertsRetry": "Réessayer",
+    "areaAlertsDeleteError": "Impossible de supprimer cette alerte. Réessayez.",
+    "areaAlertsRemove": "Supprimer",
+    "areaAlertsRemoveMessage": "Arrêter les notifications pour « {{area}} » ?",
+    "areaAlertsRemoveTitle": "Supprimer l’alerte ?",
+    "areaAlertsNotifyOnNew": "Vous alerte lorsqu’une nouvelle propriété correspond à cette zone",
+    "areaAlertsEmptyHint": "Recherchez un lieu dans Explorer, puis appuyez sur « M’alerter des nouvelles annonces dans cette zone ».",
+    "areaAlertsEmpty": "Aucune alerte zone",
+    "areaAlertsTitle": "Alertes zone",
+    "areaAlertsInvalidBody": "Saisissez au moins 2 caractères pour la zone (ex. ville ou quartier).",
+    "areaAlertsInvalidTitle": "Recherche trop courte",
+    "areaAlertsAlreadyBody": "Vous avez déjà une alerte pour « {{area}} ».",
+    "areaAlertsAlreadyTitle": "Déjà enregistré",
+    "areaAlertsSavedBody": "Vous recevrez une notification dans l’app lorsqu’une nouvelle annonce correspond à « {{area}} » (lieu ou ville).",
+    "areaAlertsSavedTitle": "Alerte enregistrée",
+    "areaAlertsCancel": "Annuler",
+    "areaAlertsSignInButton": "Se connecter",
+    "areaAlertsSignInBody": "Créez un compte gratuit pour être averti lorsque de nouvelles propriétés correspondent à votre zone.",
+    "areaAlertsSignInTitle": "Connexion requise",
+    "areaAlertsSavedButton": "Alerte enregistrée — voir mes alertes",
+    "areaAlertsButton": "M’alerter des nouvelles annonces dans cette zone",
+    "areaAlertsManage": "Mes alertes zone",
+    "bathrooms": "Salles de bain",
+    "bedrooms": "Chambres",
+    "propertyType": "Type de propriété",
     "errorLoadingProperties": "Erreur de chargement des propriétés",
     "exploreProperties": "Explorer les propriétés",
     "clear": "Effacer",
@@ -934,6 +1168,7 @@
     "maxPrice": "Prix maximum"
   },
   "form": {
+    "enterTown": "ex: Yaoundé, Douala, Buea",
     "enterFullName": "Entrez votre nom complet",
     "emailAddress": "Votre adresse email",
     "enterPhoneNumber": "Entrez votre numéro de téléphone",
@@ -1445,7 +1680,7 @@
     "menuDescription": "Propriétés que vous avez enregistrées",
     "count": "{{count}} enregistrée(s)",
     "empty": "Aucune propriété enregistrée",
-    "emptyHint": "Cliquez sur l'icône de signet d'une propriété pour l'enregistrer ici.",
+    "emptyHint": "Cliquez sur le cœur d’un bien pour l’enregistrer ici.",
     "browseProperties": "Parcourir les propriétés",
     "signIn": "Se connecter",
     "signInHint": "Connectez-vous pour enregistrer des propriétés et les consulter ici.",
@@ -1605,6 +1840,11 @@
     "canCloseNow": "Toujours en attente ? Vous pouvez fermer cette fenêtre. Votre réservation sera confirmée automatiquement dès que le paiement aboutira."
   },
   "feedView": {
+    "details": "Détails",
+    "showList": "Afficher en liste",
+    "list": "Liste",
+    "close": "Fermer les vidéos",
+    "videoTours": "Visites vidéo",
     "noPropertiesAvailable": "Aucun bien disponible",
     "untitledProperty": "Bien sans titre",
     "locationNotSpecified": "Localisation non précisée",
@@ -1723,6 +1963,8 @@
     "checkAgain": "Vérifier à nouveau"
   },
   "profileMenu": {
+    "signedInWithDetail": "Votre mot de passe est géré par votre compte {{provider}}.",
+    "signedInWith": "Connecté avec {{provider}}",
     "activity": "Activité",
     "account": "Compte",
     "preferences": "Préférences",
@@ -2022,7 +2264,7 @@
       "subtitle": "Vos réservations d’hôtels et de maisons d’hôtes.",
       "empty": "Aucun séjour pour l'instant",
       "emptyBody": "Trouvez un hôtel ou une maison d’hôtes et réservez une chambre.",
-      "browse": "Parcourir les annonces",
+      "browse": "Trouver un séjour",
       "upcoming": "À venir",
       "past": "Passés et clôturés"
     },
@@ -2091,6 +2333,8 @@
       "noRooms": "Ajoutez d'abord vos chambres, puis marquez ici les nuits libres ou occupées."
     },
     "rooms": {
+      "hideDetails": "Masquer les détails",
+      "showDetails": "Voir les détails",
       "addType": "Ajouter un type d'unité",
       "editType": "Modifier le type d'unité",
       "name": "Nom vu par les clients",
@@ -2312,7 +2556,7 @@
     "emptyText": "Des hôtels et auberges nous rejoignent. Revenez bientôt.",
     "becomeHost": "Vous avez un hôtel ou une auberge ? Publiez-le sur Propella",
     "doorwayTitle": "Besoin d'une chambre ce soir ?",
-    "doorwayText": "Réservez hôtels et auberges sur Propella Séjours",
+    "doorwayText": "Hôtels et maisons d’hôtes à la nuit",
     "rail": {
       "hotel": "Hôtels",
       "guest_house": "Auberges",
@@ -2338,6 +2582,7 @@
     "heroOn": "Réservez une chambre pour le {{date}}"
   },
   "browse": {
+    "cantFindIt": "Vous ne trouvez pas ?",
     "all": "Tout",
     "forRent": "À louer",
     "forSale": "À vendre",

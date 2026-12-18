@@ -2,7 +2,7 @@ import React from 'react'
 import { Routes, Route } from 'react-router-dom'
 import BottomNavigation from '@/components/BottomNavigation'
 import TopNav from '@/components/TopNav'
-import { Home, Map, User, CalendarDays, HeartHandshake } from 'lucide-react'
+import { Home, Map, User, CalendarDays, HeartHandshake, Heart } from 'lucide-react'
 import MessageSquareText from '@/components/icons/MessageSquareText'
 import UserHome from '@/pages/user/Home'
 import UserMap from '@/pages/user/Map'
@@ -36,6 +36,8 @@ export default function UserLayout() {
     { path: '/user', icon: Home as React.ComponentType<{ size?: number; color?: string }>, label: 'navigation.home', tabIcon: 'home' as const },
     { path: '/user/deals', icon: HeartHandshake, label: 'reservations.myDeals', sidebarOnly: true },
     { path: '/user/map', icon: Map as React.ComponentType<{ size?: number; color?: string }>, label: 'navigation.map', tabIcon: 'map' as const, sidebarOnly: true },
+    // Saved tab: homes hearted on any card or listing.
+    { path: '/user/saved', icon: Heart as React.ComponentType<{ size?: number; color?: string }>, label: 'navigation.saved', tabIcon: 'saved' as const },
     { path: '/user/reservations', icon: CalendarDays as React.ComponentType<{ size?: number; color?: string }>, label: 'navigation.reservations', tabIcon: 'reservations' as const, badge: reservationBadgeCount > 0 ? reservationBadgeCount : undefined },
     { path: '/user/messages', icon: MessageSquareText as React.ComponentType<{ size?: number; color?: string }>, label: 'navigation.messages', tabIcon: 'messages' as const, badge: messageBadgeCount > 0 ? messageBadgeCount : undefined },
     { path: '/user/profile', icon: User as React.ComponentType<{ size?: number; color?: string }>, label: 'navigation.profile', tabIcon: 'profile' as const },
@@ -58,7 +60,7 @@ export default function UserLayout() {
             <Route path="stays/my" element={<MyStays />} />
             <Route path="stays/book/:id" element={<BookStay />} />
             <Route path="deals/:dealId" element={<Deals />} />
-            <Route path="saved" element={<UserSaved />} />
+            <Route path="saved" element={<UserSaved asTab />} />
             <Route path="profile" element={<UserProfile />} />
             <Route path="profile/settings" element={<ProfileSettings />} />
             <Route path="profile/verification" element={<ProfileVerification />} />

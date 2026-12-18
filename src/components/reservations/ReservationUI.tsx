@@ -158,8 +158,9 @@ export function ReservationsHeader({
             </span>
           )}
         </div>
+        {/* Outlined: the page's main action is the one in its content. */}
         {action && ActionIcon && (
-          <button type="button" className="rsv-btn rsv-btn--primary" onClick={action.onClick}>
+          <button type="button" className="rsv-btn rsv-btn--secondary" onClick={action.onClick}>
             <ActionIcon size={16} />
             {action.label}
             {!!action.badge && action.badge > 0 && <span className="rsv-btn-badge">{action.badge}</span>}
@@ -606,7 +607,7 @@ export function EmptyState({
   return (
     <div className={`ds-empty${compact ? ' ds-empty--compact' : ''}`}>
       <span className="ds-empty-icon" aria-hidden="true">
-        <Icon size={compact ? 30 : 40} strokeWidth={1.5} />
+        <Icon size={compact ? 28 : 32} />
       </span>
       <h3 className="ds-empty-title">{title}</h3>
       {body && <p className="ds-empty-body">{body}</p>}

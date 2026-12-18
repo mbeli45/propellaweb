@@ -1,3 +1,4 @@
+import { routeSignedInSeeker } from '@/lib/pendingAction'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { handleGoogleCallback } from '@/lib/googleAuth'
@@ -19,7 +20,8 @@ export default function AuthCallback() {
       if (isListerRole(user.role)) {
         void agentLandingRoute().then((route) => navigate(route, { replace: true }))
       } else {
-        navigate('/user', { replace: true })
+        // Back to what they were booking when asked to sign in, if anything.
+        routeSignedInSeeker(navigate)
       }
     }
   }, [callbackComplete, loading, navigate, user])

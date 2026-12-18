@@ -169,6 +169,21 @@
   cursor: pointer;
   transition: all 0.2s ease;
   background: none;
+  position: relative;
+}
+
+.reservation-payment-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-primary-600, #004aad);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .reservation-payment-method:hover {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Ban, Flag, MoreVertical } from 'lucide-react'
+import { Ban, Flag, MoreVertical, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useThemeMode } from '@/contexts/ThemeContext'
@@ -22,6 +22,10 @@ interface ModerationActionsProps {
   size?: 'default' | 'compact'
   /** Render as inline pills (default) or as a 3-dot popover menu. */
   mode?: 'inline' | 'menu'
+  /** Menu mode: entries listed before Report and Block (e.g. Share). Shown to guests too. */
+  extraActions?: { key: string; label: string; Icon: LucideIcon; onClick: () => void }[]
+  /** Menu mode: class for the trigger button, to draw it like the surrounding buttons. */
+  triggerClassName?: string
 }
 
 /**
@@ -36,6 +40,8 @@ export default function ModerationActions({
   onBlocked,
   size = 'default',
   mode = 'inline',
+  extraActions = [],
+  triggerClassName,
 }: ModerationActionsProps) {
   const { user } = useAuth()
   const { t } = useLanguage()
@@ -74,9 +80,10 @@ export default function ModerationActions({
     }
   }, [targetUserId, blocking, blockUser, onBlocked, t])
 
-  if (!user || !targetUserId || user.id === targetUserId) {
-    return null
-  }
+  if (!targetUserId || (user && user.id === targetUserId)) return null
+  // Guests can't report or block; they still get any extra entries.
+  if (!user && (mode !== 'menu' || extraActions.length === 0)) return null
+  const canModerate = !!user
 
   const compact = size === 'compact'
 
@@ -88,8 +95,10 @@ export default function ModerationActions({
             type="button"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
+            aria-label={t('listing.moreOptions')}
+            className={triggerClassName}
             onClick={() => setMenuOpen((v) => !v)}
-            style={{
+            style={triggerClassName ? undefined : {
               background: 'none',
               border: 'none',
               cursor: 'pointer',
@@ -99,7 +108,9 @@ export default function ModerationActions({
               borderRadius: '999px',
             }}
           >
-            <MoreVertical size={20} color={Colors.neutral[600]} />
+            {triggerClassName
+              ? <span className="pc-circle"><MoreVertical size={16} /></span>
+              : <MoreVertical size={20} color={Colors.neutral[600]} />}
           </button>
           {menuOpen && (
             <div
@@ -118,6 +129,35 @@ export default function ModerationActions({
                 zIndex: 1000,
               }}
             >
+              {extraActions.map(({ key, label, Icon, onClick }) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onClick()
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    width: '100%',
+                    padding: '10px 14px',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: Colors.neutral[800],
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    textAlign: 'left',
+                  }}
+                >
+                  <Icon size={16} />
+                  {label}
+                </button>
+              ))}
+              {canModerate && (<>
               <button
                 type="button"
                 role="menuitem"
@@ -168,6 +208,7 @@ export default function ModerationActions({
                 <Ban size={16} />
                 {t('moderation.block')}
               </button>
+              </>)}
             </div>
           )}
         </div>

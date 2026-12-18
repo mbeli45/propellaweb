@@ -231,6 +231,7 @@ export function useAllPropertiesBase(filters?: FilterOptions) {
           town,
           availability_confirmed_at,
           type,
+          property_type,
           category,
           bedrooms,
           bathrooms,

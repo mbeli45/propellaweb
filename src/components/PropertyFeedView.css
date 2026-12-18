@@ -199,3 +199,31 @@
 
 /* Photos must not start the browser's own image drag: it would swallow the swipe. */
 .property-feed-container img { -webkit-user-drag: none; user-drag: none; }
+
+/* ---- Video tours redesign (matches the app) ---- */
+/* Top row: close on the left, Properties | Stays centred, "List" on the right. */
+.feed-top-row { position: absolute; top: 12px; left: 4px; right: 4px; z-index: 9999; display: flex; align-items: center; min-height: 48px; pointer-events: none; }
+.feed-top-side { width: 96px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-start; }
+.feed-top-side--end { justify-content: flex-end; }
+.feed-top-center { flex: 1; min-width: 0; display: flex; justify-content: center; pointer-events: auto; }
+.feed-top-close, .feed-top-list { pointer-events: auto; border: 0; cursor: pointer; color: #fff; font: inherit; }
+.feed-top-close { width: 48px; height: 48px; padding: 4px; background: transparent; display: flex; align-items: center; justify-content: center; }
+.feed-top-close svg { box-sizing: content-box; padding: 9px; border-radius: 50%; background: rgba(0, 0, 0, 0.45); }
+.feed-top-list { height: 36px; margin: 6px 4px 6px 0; padding: 0 12px; border-radius: 18px; background: rgba(0, 0, 0, 0.6); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.feed-top-close:focus-visible, .feed-top-list:focus-visible, .feed-rail-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 24px; }
+
+/* Readability gradients. */
+.feed-scrim { position: absolute; left: 0; right: 0; z-index: 5; pointer-events: none; }
+.feed-scrim--top { top: 0; height: 170px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0)); }
+.feed-scrim--bottom { bottom: 0; height: 45%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.65)); }
+
+/* Side actions on dark circles, each with a label. */
+.feed-rail { position: absolute; right: 8px; bottom: 190px; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.feed-rail-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 56px; padding: 0; border: 0; background: none; cursor: pointer; color: #fff; font: inherit; }
+.feed-rail-circle { width: 48px; height: 48px; border-radius: 50%; background: rgba(0, 0, 0, 0.4); display: flex; align-items: center; justify-content: center; transition: background .15s; }
+.feed-rail-btn:hover .feed-rail-circle { background: rgba(0, 0, 0, 0.55); }
+.feed-rail-label { font-size: 13px; font-weight: 600; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
+
+/* Caption. */
+.feed-caption-title { margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9); }
+.feed-caption-place { min-width: 0; font-size: 14px; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,0 +1,30 @@
+.pending-action-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0 10px 12px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--color-primary-100, #cce1ff);
+  background: var(--color-primary-50, #e6f0ff);
+  text-align: left;
+}
+.pending-action-card > svg { flex-shrink: 0; margin-top: 2px; color: var(--color-primary-700, #003b8a); }
+.pending-action-card p { flex: 1; margin: 0; font-size: 14px; line-height: 20px; color: var(--color-neutral-900, #111827); }
+.pending-action-card p strong { font-weight: 700; }
+.pending-action-card button {
+  width: 40px;
+  height: 40px;
+  margin-top: -8px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-neutral-600, #4b5563);
+  cursor: pointer;
+}
+.pending-action-card button:hover { background: rgba(0, 0, 0, 0.05); }
+.pending-action-card button:focus-visible { outline: 2px solid var(--color-primary-600, #004aad); outline-offset: 2px; }

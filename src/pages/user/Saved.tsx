@@ -1,6 +1,6 @@
 import { isListerRole } from '@/lib/identity'
 import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, Bookmark } from 'lucide-react'
+import { ChevronLeft, Heart } from 'lucide-react'
 import { useThemeMode } from '@/contexts/ThemeContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { getColors } from '@/constants/Colors'
@@ -10,7 +10,11 @@ import PropertyCard from '@/components/PropertyCard'
 import './Saved.css'
 import { PropertyCardSkeleton } from '@/components/skeletons'
 
-export default function SavedProperties() {
+/**
+ * Saved homes. As the home seeker's Saved tab (`asTab`) it has no back arrow;
+ * opened from an agent's profile it is a page with one.
+ */
+export default function SavedProperties({ asTab = false }: { asTab?: boolean } = {}) {
   const { colorScheme } = useThemeMode()
   const { t } = useLanguage()
   const Colors = getColors(colorScheme)
@@ -23,7 +27,7 @@ export default function SavedProperties() {
 
   const renderEmptyState = (title: string, hint: string, actionLabel: string, onAction: () => void) => (
     <div className="saved-empty" style={{ backgroundColor: Colors.white }}>
-      <Bookmark size={48} color={Colors.neutral[400]} strokeWidth={1.5} />
+      <span className="saved-empty-icon"><Heart size={32} color={Colors.primary[600]} /></span>
       <p className="saved-empty-title" style={{ color: Colors.neutral[800] }}>{title}</p>
       <p className="saved-empty-hint" style={{ color: Colors.neutral[600] }}>{hint}</p>
       <button
@@ -42,13 +46,15 @@ export default function SavedProperties() {
         className="saved-header"
         style={{ backgroundColor: Colors.white, borderBottom: `1px solid ${Colors.neutral[200]}` }}
       >
-        <button
-          className="saved-back-button"
-          onClick={() => navigate(-1)}
-          aria-label={t('common.back')}
-        >
-          <ChevronLeft size={22} color={Colors.neutral[800]} />
-        </button>
+        {!asTab && (
+          <button
+            className="saved-back-button"
+            onClick={() => navigate(-1)}
+            aria-label={t('common.back')}
+          >
+            <ChevronLeft size={22} color={Colors.neutral[800]} />
+          </button>
+        )}
         <h1 className="saved-title" style={{ color: Colors.neutral[900] }}>
           {t('saved.title')}
         </h1>

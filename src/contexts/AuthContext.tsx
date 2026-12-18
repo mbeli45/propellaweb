@@ -3,6 +3,7 @@ import { recordTermsAcceptance } from '@/lib/termsAcceptance'
 import { TERMS_VERSION } from '@/content/terms'
 import { supabase } from '@/lib/supabase'
 import { agentLandingRoute, isListerRole } from '@/lib/identity'
+import { routeSignedInSeeker } from '@/lib/pendingAction'
 import { Database } from '@/types/supabase'
 import { useNavigate } from 'react-router-dom'
 import { setUser as setSentryUser } from '@/lib/sentry'
@@ -164,13 +165,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profileCache.set(data.user.id, { data: profileData, timestamp: Date.now() })
         setUser(profileData)
 
-        // Navigate based on role - use queueMicrotask to ensure state update is processed
-        const targetRoute = (isListerRole(profileData.role)) ? await agentLandingRoute() : '/user'
-        
-        // Use queueMicrotask to allow React to process the state update before navigation
-        queueMicrotask(() => {
-          navigate(targetRoute)
-        })
+        // Navigate based on role - use queueMicrotask to ensure state update is processed.
+        // Home seekers go back to what they were booking when asked to sign in, if anything.
+        if (isListerRole(profileData.role)) {
+          const targetRoute = await agentLandingRoute()
+          queueMicrotask(() => navigate(targetRoute))
+        } else {
+          queueMicrotask(() => routeSignedInSeeker(navigate))
+        }
       }
     } catch (err: any) {
       setError(err.message)
@@ -371,8 +373,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await fetchProfile(data.user.id, true)
         const userRole = data.user.user_metadata?.role
         // New agents and landlords go to the ID step first (it offers "Do this later").
-        const targetRoute = (isListerRole(userRole)) ? await agentLandingRoute() : '/user'
-        navigate(targetRoute)
+        if (isListerRole(userRole)) navigate(await agentLandingRoute())
+        else routeSignedInSeeker(navigate)
       }
     } catch (err: any) {
       setError(err.message)

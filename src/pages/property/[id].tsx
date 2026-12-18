@@ -7,7 +7,8 @@ import {
   BedDouble,
   Bath,
   Share2,
-  Bookmark,
+  Heart,
+  Info,
   X,
   CheckCircle2,
   User as UserIcon,
@@ -16,10 +17,8 @@ import {
   ShieldCheck,
   Play,
   BadgeCheck,
-  ChefHat,
   Ruler,
   Building2,
-  CalendarClock,
   Navigation,
   Phone,
   FileText,
@@ -33,7 +32,22 @@ import { StayRooms, readStaySearch, type StayBar, type StaySearch } from '@/comp
 import { amenityIcon, formatFcfa, nightsLabel, useStayBase } from '@/components/stays/StayUI'
 import { useGeocoding } from '@/hooks/useGeocoding'
 import MapView from '@/components/MapView'
-import { useSavedProperty } from '@/hooks/useSavedProperties'
+import { useSavedIds } from '@/hooks/useSavedProperties'
+import { savePendingAction } from '@/lib/pendingAction'
+import { useDialog } from '@/contexts/DialogContext'
+import VerifiedBadge from '@/components/listing/VerifiedBadge'
+import {
+  advanceLabel,
+  advanceRange,
+  cleanTitle,
+  fcfa,
+  maskContacts,
+  moveInFrom,
+  propertyTypeLabel,
+  rentPrices as rentPricesFor,
+  shortLocation,
+  typeDiffersFromTitle,
+} from '@/components/listing/listingFormat'
 import { usePropertyReviews } from '@/hooks/usePropertyReviews'
 import {
   formatLastVerified,
@@ -59,9 +73,16 @@ import { VISIT_SLOTS, slotRange } from '@/lib/visitSlots'
 import SEO from '@/components/SEO'
 import './PropertyDetail.css'
 import { PropertyDetailSkeleton, ListItemSkeleton } from '@/components/skeletons'
-import { EmptyState } from '@/components/reservations/ReservationUI'
 
 type PaymentMethod = 'mtn' | 'orange'
+
+// Category tiers (Budget, Standard, Premium, Luxury) with fixed tones: never a red or green fill, which read as errors or success.
+const STANDING_TONES: Record<string, { color: string; backgroundColor: string }> = {
+  budget: { color: '#374151', backgroundColor: '#F3F4F6' },
+  standard: { color: '#374151', backgroundColor: '#F3F4F6' },
+  premium: { color: '#5B21B6', backgroundColor: '#EDE9FE' },
+  luxury: { color: '#92400E', backgroundColor: '#FEF3C7' },
+}
 
 export default function PropertyDetail() {
   const { id } = useParams<{ id: string }>()
@@ -113,7 +134,12 @@ export default function PropertyDetail() {
     property?.town || undefined
   )
 
-  const { isSaved, loading: savingProperty, toggleSaved } = useSavedProperty(user?.id, id)
+  const { isSaved: isSavedId, toggle: toggleSavedId } = useSavedIds(user?.id)
+  const isSaved = !!id && isSavedId(id)
+  const { alert: showDialog } = useDialog()
+  // Description: five lines until "Read more"; amenities: six until "Show all".
+  const [descriptionOpen, setDescriptionOpen] = useState(false)
+  const [amenitiesOpen, setAmenitiesOpen] = useState(false)
   const promptSignIn = useSignInPrompt()
   const { reviews: propertyReviews, averageRating, totalReviews: reviewsCount, loading: reviewsLoading } =
     usePropertyReviews(id || '')
@@ -189,12 +215,14 @@ export default function PropertyDetail() {
 
   const handleReserve = useCallback(() => {
     if (!user) {
+      // Remember the visit so sign-in brings the guest back here with the booking open.
+      if (id) savePendingAction({ kind: 'visit', propertyId: id, title: property?.title || '', fee: totalFee })
       navigate('/auth/login')
       return
     }
     // Pick the day and time first; payment opens from that sheet.
     setShowVisitDate(true)
-  }, [user, navigate])
+  }, [user, navigate, id, property?.title, totalFee])
 
   // Stable so the sheet's Escape listener isn't re-added on every render.
   const closeVisitDate = useCallback(() => setShowVisitDate(false), [])
@@ -204,12 +232,13 @@ export default function PropertyDetail() {
       promptSignIn(t('auth.signInPromptSave'))
       return
     }
-    const result = await toggleSaved()
-    if (!result.ok && result.error) {
+    if (!id) return
+    const result = await toggleSavedId(id)
+    if (!result.ok && 'error' in result && result.error) {
       setSaveError(t('saved.saveFailed'))
       setTimeout(() => setSaveError(null), 4000)
     }
-  }, [user, promptSignIn, toggleSaved, t])
+  }, [user, promptSignIn, toggleSavedId, id, t])
 
   const handleConfirmAvailability = useCallback(async () => {
     const result = await confirmAvailability()
@@ -411,6 +440,9 @@ export default function PropertyDetail() {
     return str ? `?${str}` : ''
   })()
   const staySearch = readStaySearch(searchParams)
+  // Back from sign-in with a stay half-booked: the room to reopen and the guest's message.
+  const resumeRoom = searchParams.get('room') || undefined
+  const resumeNote = searchParams.get('note') || undefined
   const [stayBar, setStayBar] = useState<StayBar>({ kind: 'browse', fromPrice: null })
   const stayBase = useStayBase()
   // Changing dates in the Rooms section updates the URL, so back/forward and
@@ -498,6 +530,46 @@ export default function PropertyDetail() {
   const seoImage = getFirstMediaUrl()
   const seoUrl = property ? createPropertyUrl(property) : undefined
 
+  // Facts used by the header block and the bottom bar.
+  const isStay = property.type === 'stay'
+  const isRent = property.type === 'rent'
+  const { yearlyPrice, monthlyPrice } = isRent ? rentPricesFor(property) : { monthlyPrice: 0, yearlyPrice: 0 }
+  const mainPrice = isRent ? monthlyPrice : property.price
+  const advance = isRent ? advanceRange(property) : null
+  const moveIn = moveInFrom(property)
+  const standing = property.category ? STANDING_TONES[property.category] : null
+  const descriptionText = maskContacts(property.description || '', t('listing.contactHidden'))
+  const descriptionLong = descriptionText.length > 320 || descriptionText.split('\n').length > 6
+  const fullAddress = [property.location, property.town].filter(Boolean).join(', ')
+  const costRows: { key: string; label: string; value: string; tone: 'strong' | 'warn' | 'muted' }[] = isRent
+    ? [
+        {
+          key: 'advance',
+          label: t('listing.advance'),
+          value: !advance ? t('listing.askLandlord') : advance.valid ? advanceLabel(t, advance) : t('listing.notConfirmed'),
+          tone: advance && !advance.valid ? 'warn' : advance ? 'strong' : 'muted',
+        },
+        ...(moveIn ? [{ key: 'upfront', label: t('listing.advanceToPay'), value: t('listing.fromAmount', { amount: fcfa(moveIn) }), tone: 'strong' as const }] : []),
+        { key: 'caution', label: t('listing.caution'), value: t('listing.askLandlord'), tone: 'muted' },
+        { key: 'agency', label: t('listing.agencyFee'), value: t('listing.notListed'), tone: 'muted' },
+        { key: 'visit', label: t('propertyDetails.visitFee'), value: fcfa(totalFee), tone: 'strong' },
+      ]
+    : [{ key: 'visit', label: t('propertyDetails.visitFee'), value: fcfa(totalFee), tone: 'strong' }]
+
+  // Chat with the owner: free for a stay's host, and for rent or sale only
+  // once a site visit is booked. The paid visit is what opens contact.
+  const openOwnerChat = () => navigate(`/chat/${property.owner?.id || property.owner_id}?propertyId=${property.id}`)
+
+  const showFeeInfo = () => {
+    showDialog(
+      [t('propertyDetails.visitCardBody'), t('propertyDetails.feeNote'), t('listing.feeInfoPay')].join('\n\n'),
+      'info',
+      t('listing.feeInfoTitle', { amount: fcfa(totalFee) }),
+    )
+  }
+
+  const translateUrl = `https://translate.google.com/?sl=auto&tl=${currentLanguage === 'fr' ? 'fr' : 'en'}&op=translate&text=${encodeURIComponent(descriptionText.slice(0, 3000))}`
+
   return (
     <>
       <SEO
@@ -510,66 +582,33 @@ export default function PropertyDetail() {
         structuredData={structuredData}
       />
       <div className="property-detail" style={{ backgroundColor: Colors.white, minHeight: '100vh', paddingBottom: '100px' }}>
-      {/* Header with Back Button */}
-      <div className="property-header" style={{ 
-        position: 'sticky',
-        top: 0,
-        zIndex: 10,
-        backgroundColor: Colors.white,
-        borderBottom: `1px solid ${Colors.neutral[200]}`,
-        padding: '12px 16px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px'
-      }}>
-        <button
-          onClick={() => navigate(-1)}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '8px',
-            borderRadius: '8px',
-            transition: 'background 0.2s'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = Colors.neutral[100]
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'transparent'
-          }}
-        >
-          <ChevronLeft size={24} color={Colors.neutral[700]} />
+      {/* Top bar: back, the listing title, share, save and the more menu. */}
+      <div className="property-header pd-topbar">
+        <button type="button" className="pd-top-btn" onClick={() => navigate(-1)} aria-label={t('common.back')}>
+          <ChevronLeft size={24} aria-hidden="true" />
         </button>
-        <h1 style={{ 
-          flex: 1,
-          fontSize: '18px',
-          fontWeight: '600',
-          color: Colors.neutral[900],
-          margin: 0,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap'
-        }}>
-          {property.title}
-        </h1>
+        <h1 className="pd-topbar-title">{cleanTitle(property.title)}</h1>
         <button
+          type="button"
+          className="pd-top-btn"
           onClick={handleShare}
           disabled={isSharing}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            padding: '8px',
-            borderRadius: '8px',
-            transition: 'background 0.2s'
-          }}
+          aria-label={t('listing.share')}
         >
-          <Share2 size={20} color={Colors.neutral[700]} />
+          <Share2 size={20} aria-hidden="true" />
         </button>
+        {!isOwner && (
+          <button
+            type="button"
+            className={`pd-top-btn${isSaved ? ' is-saved' : ''}`}
+            onClick={handleToggleSaved}
+            aria-label={isSaved ? t('saved.removeFromSaved') : t('saved.addToSaved')}
+            aria-pressed={isSaved}
+            title={isSaved ? t('saved.removeFromSaved') : t('saved.addToSaved')}
+          >
+            <Heart size={20} fill={isSaved ? 'currentColor' : 'transparent'} aria-hidden="true" />
+          </button>
+        )}
         {!isOwner && property?.owner_id ? (
           <ModerationActions
             targetUserId={property.owner_id}
@@ -767,40 +806,47 @@ export default function PropertyDetail() {
       )}
 
       <section className="property-summary">
-        {/* Reference and listing pills */}
-        <div className="pd-ref-row">
-          <span className="pd-ref">#{String(property.id).slice(0, 8).toUpperCase()}</span>
-          <div className="pd-pills">
-            <span className="pd-pill" style={{ backgroundColor: Colors.primary[50], color: Colors.primary[700] }}>
-              {property.type === 'stay'
-                ? (property.stay_kind ? t(`stays.kinds.${property.stay_kind}`) : t('stays.typeLabel'))
-                : property.type === 'rent' ? t('propertyDetails.forRent') : t('propertyDetails.forSale')}
-            </span>
-            <span className="pd-pill" style={{ backgroundColor: Colors.neutral[100], color: Colors.neutral[700] }}>
-              {t(`property.${property.category}`)}
-            </span>
-          </div>
+        {/* Tags: the deal, the standing tier, and when the listing was last checked. */}
+        <div className="pd-tag-row">
+          <span className="pd-tag" style={{ color: '#003B8A', backgroundColor: '#E8F0FF' }}>
+            {isStay
+              ? (property.stay_kind ? t(`stays.kinds.${property.stay_kind}`) : t('stays.typeLabel'))
+              : isRent ? t('listing.forRent') : t('listing.forSale')}
+          </span>
+          {standing && (
+            <span className="pd-tag" style={standing}>{t(`listing.standing.${property.category}`)}</span>
+          )}
+          <VerifiedBadge confirmedAt={availabilityConfirmedAt} />
         </div>
 
-        <h2 className="pd-title">{property.title}</h2>
+        <h2 className="pd-title">{cleanTitle(property.title)}</h2>
         <div className="pd-location">
-          <MapPin size={18} aria-hidden="true" />
-          <span>{property.town ? `${property.town}, ${property.location}` : property.location}</span>
+          <MapPin size={16} aria-hidden="true" />
+          <span>{shortLocation(property) || property.location}</span>
           <button type="button" className="pd-link" onClick={openInMaps}>{t('propertyDetails.viewOnMap')}</button>
         </div>
-        {averageRating !== null && reviewsCount > 0 && (
+        {averageRating !== null && reviewsCount > 0 ? (
           <div className="pd-rating">
             <Star size={15} color="#F59E0B" fill="#F59E0B" aria-hidden="true" />
             <strong>{averageRating.toFixed(1)}</strong>
             <span>· {t('propertyDetails.reviewsCount', { count: reviewsCount })}</span>
           </div>
-        )}
+        ) : !reviewsLoading ? (
+          <div className="pd-rating pd-rating--none">
+            <Star size={15} aria-hidden="true" />
+            <span>{t('listing.noReviewsYet')}</span>
+          </div>
+        ) : null}
 
-        {/* Price card: price, rent terms and availability freshness */}
+        {/* Price card: the price, then what it costs to move in. Missing or
+            impossible terms are said plainly instead of guessed. */}
         <div className="pd-price-card">
-          {property.type === 'stay' ? (
+          {isStay ? (
             <>
-              <div className="pd-price pd-price--stay">{t('stays.fromPerNight', { price: formatPrice(property.price) })}</div>
+              <div className="pd-price-line">
+                <span className="pd-price-big">{t('listing.fromPrice', { price: fcfa(property.price) })}</span>
+                <span className="pd-price-period"> / {t('listing.perNight')}</span>
+              </div>
               {(property.check_in_time || property.check_out_time) && (
                 <div className="pd-price-sub">
                   {[
@@ -810,19 +856,18 @@ export default function PropertyDetail() {
                 </div>
               )}
             </>
-          ) : property.type === 'rent' && rentPrices ? (
-            <>
-              <div className="pd-price">{formatPrice(rentPrices.monthlyPrice)} / {t('propertyCard.month')}</div>
-              <div className="pd-price-sub">({formatPrice(rentPrices.yearlyPrice)} / {t('propertyCard.year')})</div>
-              {(property.advance_months_min || property.advance_months_max) && (
-                <div className="pd-price-sub">
-                  {t('propertyCard.advance', 'Advance')}: {property.advance_months_min || 6}–{property.advance_months_max || 12} {t('propertyCard.months', 'months')}
-                </div>
-              )}
-            </>
           ) : (
             <>
-              <div className="pd-price">{formatPrice(property.price)}</div>
+              <div className="pd-price-line">
+                <span className="pd-price-big">{fcfa(mainPrice)}</span>
+                {isRent && <span className="pd-price-period"> / {t('listing.perMonth')}</span>}
+              </div>
+              {isRent && yearlyPrice > 0 && (
+                <div className="pd-price-sub">{t('listing.perYear', { amount: fcfa(yearlyPrice) })}</div>
+              )}
+              {!isRent && !!property.area && !!property.price && (
+                <div className="pd-price-sub">{t('listing.perSqm', { amount: fcfa(property.price / property.area) })}</div>
+              )}
               {/* Sale listings: land title as the seller states it (not checked by us). */}
               {property.type === 'sale' && !!property.land_title && (
                 <div className="pd-land-title">
@@ -837,199 +882,149 @@ export default function PropertyDetail() {
                   </div>
                 </div>
               )}
+              <div className="pd-divider" />
+              {isRent && <div className="pd-cost-title">{t('listing.moveInCost')}</div>}
+              {costRows.map((row) => (
+                <div key={row.key} className="pd-cost-row">
+                  <span className="pd-cost-label">{row.label}</span>
+                  <span className={`pd-cost-value pd-cost-value--${row.tone}`}>{row.value}</span>
+                </div>
+              ))}
             </>
           )}
-          <div className="pd-divider" />
-          {/* Availability freshness. Clients see when the listing was last
-              confirmed; the owner gets the one-tap way to refresh it. */}
-          <div className="pd-availability">
-            <ShieldCheck
-              size={16}
-              color={isAvailabilityStale(availabilityConfirmedAt) ? Colors.warning[600] : Colors.success[600]}
-              aria-hidden="true"
-            />
-            <span>{formatLastVerified(availabilityConfirmedAt, t, currentLanguage)}</span>
-            {isPropertyOwner && (
-              <button
-                onClick={handleConfirmAvailability}
-                disabled={confirmingAvailability}
-                style={{
-                  backgroundColor: Colors.primary[50],
-                  border: `1px solid ${Colors.primary[200]}`,
-                  borderRadius: '999px',
-                  padding: '4px 10px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: Colors.primary[700],
-                  cursor: confirmingAvailability ? 'default' : 'pointer',
-                  opacity: confirmingAvailability ? 0.6 : 1
-                }}
-              >
-                {confirmingAvailability
-                  ? t('common.loading')
-                  : t('availability.confirmStillAvailable', 'Confirm still available')}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Specifications: only what the listing actually has */}
-        {(() => {
-          const specs = [
-            property.bedrooms ? { icon: BedDouble, value: String(property.bedrooms), label: t('propertyDetails.bedrooms') } : null,
-            property.bathrooms ? { icon: Bath, value: String(property.bathrooms), label: t('propertyDetails.bathrooms') } : null,
-            property.kitchen ? { icon: ChefHat, value: String(property.kitchen), label: t('propertyDetails.kitchens') } : null,
-            property.area ? { icon: Ruler, value: `${property.area} m²`, label: t('propertyDetails.area') } : null,
-            property.property_type
-              ? { icon: Building2, value: property.property_type.charAt(0).toUpperCase() + property.property_type.slice(1), label: t('propertyDetails.propertyType') }
-              : null,
-            property.type === 'rent' && property.rent_period
-              ? { icon: CalendarClock, value: property.rent_period === 'yearly' ? t('propertyDetails.yearly') : t('propertyDetails.monthly'), label: t('propertyDetails.rentPeriod') }
-              : null,
-          ].filter(Boolean) as { icon: typeof BedDouble; value: string; label: string }[]
-          // Bedrooms/bathrooms/area describe a home; a stay's rooms are listed under Rooms.
-          if (specs.length === 0 || property.type === 'stay') return null
-          return (
+          {/* The owner sees when the listing was last confirmed and can refresh it. */}
+          {isPropertyOwner && (
             <>
-              <div className="pd-section-label">{t('propertyDetails.specifications')}</div>
-              <div className="pd-spec-grid">
-                {specs.map(({ icon: Icon, value, label }) => (
-                  <div key={label} className="pd-spec">
-                    <Icon size={20} aria-hidden="true" />
-                    <strong>{value}</strong>
-                    <span>{label}</span>
-                  </div>
-                ))}
+              <div className="pd-divider" />
+              <div className="pd-availability">
+                <ShieldCheck
+                  size={16}
+                  color={isAvailabilityStale(availabilityConfirmedAt) ? Colors.warning[600] : Colors.success[600]}
+                  aria-hidden="true"
+                />
+                <span>{formatLastVerified(availabilityConfirmedAt, t, currentLanguage)}</span>
+                <button
+                  type="button"
+                  className="pd-confirm-btn"
+                  onClick={handleConfirmAvailability}
+                  disabled={confirmingAvailability}
+                >
+                  {confirmingAvailability
+                    ? t('common.loading')
+                    : t('availability.confirmStillAvailable', 'Confirm still available')}
+                </button>
               </div>
             </>
-          )
-        })()}
+          )}
+        </div>
 
-      {/* Bottom Action Bar */}
-      <div className="property-bottom-bar" style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        display: 'flex',
-        alignItems: 'center',
-        gap: '16px',
-        padding: '16px',
-        backgroundColor: Colors.white,
-        borderTop: `1px solid ${Colors.neutral[200]}`,
-        boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)',
-        zIndex: 100
-      }}>
-        {property.type === 'stay' && !isOwner && stayBar.kind !== 'booked' && (
-          <div className="pd-bottom-summary">
-            <span>{stayBar.kind === 'book' ? `${stayBar.roomName} · ${nightsLabel(t, stayBar.nights)}` : t('stays.bar.from')}</span>
-            <strong>
-              {stayBar.kind === 'book'
-                ? formatFcfa(stayBar.total)
-                : formatFcfa(stayBar.fromPrice ?? property.price)}
-            </strong>
-          </div>
+        {/* Four facts in one row; a dash when the owner did not give one. */}
+        {!isStay && (
+          <>
+            <div className="pd-stat-row">
+              {[
+                { key: 'bed', Icon: BedDouble, value: property.bedrooms ? String(property.bedrooms) : '–', label: t('propertyDetails.bedrooms') },
+                { key: 'bath', Icon: Bath, value: property.bathrooms ? String(property.bathrooms) : '–', label: t('propertyDetails.bathrooms') },
+                { key: 'area', Icon: Ruler, value: property.area ? `${property.area} m²` : '–', label: t('propertyDetails.area') },
+                { key: 'type', Icon: Building2, value: propertyTypeLabel(t, property.property_type) || '–', label: t('listing.type') },
+              ].map(({ key, Icon, value, label }) => (
+                <div
+                  key={key}
+                  className="pd-stat"
+                  role="group"
+                  aria-label={`${label}: ${value === '–' ? t('listing.notGiven') : value}`}
+                >
+                  <Icon size={20} aria-hidden="true" />
+                  <strong>{value}</strong>
+                  <span>{label}</span>
+                </div>
+              ))}
+            </div>
+            {typeDiffersFromTitle(property.title, property.property_type) && (
+              <div className="pd-warn-row">
+                <Info size={14} aria-hidden="true" />
+                <span>{t('listing.typeDiffers')}</span>
+              </div>
+            )}
+          </>
         )}
-        {!isOwner && !hasActiveBooking && property.type !== 'stay' && (
-          <div className="pd-bottom-summary">
-            <span>{t('propertyDetails.visitFee')}</span>
-            <strong>{formatPrice(totalFee)}</strong>
-          </div>
-        )}
-        <button
-          onClick={handleToggleSaved}
-          disabled={savingProperty}
-          title={isSaved ? t('saved.removeFromSaved') : t('saved.addToSaved')}
-          aria-label={isSaved ? t('saved.removeFromSaved') : t('saved.addToSaved')}
-          aria-pressed={isSaved}
-          style={{
-            width: '56px',
-            height: '56px',
-            borderRadius: '16px',
-            border: `1px solid ${isSaved ? Colors.primary[800] : Colors.neutral[200]}`,
-            backgroundColor: Colors.white,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: savingProperty ? 'default' : 'pointer',
-            transition: 'all 0.2s'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = Colors.neutral[50]
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = Colors.white
-          }}
-        >
-          <Bookmark
-            size={24}
-            color={Colors.primary[800]}
-            fill={isSaved ? Colors.primary[800] : 'transparent'}
-          />
-        </button>
-        {property.type === 'stay' ? (
-          <button
-            onClick={() => {
-              if (isOwner) navigate(`/agent/stays/manage/${property.id}`)
-              else if (stayBar.kind === 'book') stayBar.submit()
-              else if (stayBar.kind === 'booked') navigate(`${stayBase}/stays/my?booking=${stayBar.bookingId}`)
-              else scrollToRooms()
-            }}
-            disabled={!isOwner && stayBar.kind === 'book' && stayBar.submitting}
-            aria-busy={!isOwner && stayBar.kind === 'book' && stayBar.submitting}
-            style={{
-              flex: 1,
-              padding: '16px',
-              backgroundColor: Colors.primary[600],
-              color: Colors.white,
-              border: 'none',
-              borderRadius: '12px',
-              fontSize: '16px',
-              fontWeight: '600',
-              cursor: 'pointer',
-            }}
-          >
-            {isOwner
-              ? t('stays.manageAvailability')
-              : stayBar.kind === 'book'
-                ? stayBar.label
-                : stayBar.kind === 'booked'
-                  ? t('stays.receipt.viewBooking')
-                  : t('stays.chooseRoom')}
-          </button>
-        ) : !isOwner && (
-          // Rent and sale: book (and pay for) a site visit first; once booked, the
-          // agent can be messaged to agree the visit time.
-          <button
-            onClick={() => (hasActiveBooking ? navigate(`/chat/${property.owner_id}?propertyId=${property.id}`) : handleReserve())}
-            disabled={!hasActiveBooking && reservationLoading}
-            aria-busy={!hasActiveBooking && reservationLoading}
-            style={{
-              flex: 1,
-              padding: '16px',
-              backgroundColor: Colors.primary[600],
-              color: Colors.white,
-              border: 'none',
-              borderRadius: '12px',
-              fontSize: '16px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              transition: 'background 0.2s',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = Colors.primary[700]
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = Colors.primary[600]
-            }}
-          >
-            {hasActiveBooking && <MessageIcon size={18} aria-hidden="true" />}
-            {hasActiveBooking ? t('propertyDetails.messageAgent') : t('propertyDetails.bookSiteVisit')}
-          </button>
+
+      {/* Bottom bar. Stays: room choice and total. Rent and sale: the price (not
+          the visit fee) on the left, the paid visit on the right. */}
+      <div className="property-bottom-bar pd-bottom-bar">
+        {isStay ? (
+          <>
+            {!isOwner && stayBar.kind !== 'booked' && (
+              <div className="pd-bottom-summary">
+                <span>{stayBar.kind === 'book' ? `${stayBar.roomName} · ${nightsLabel(t, stayBar.nights)}` : t('listing.fromLabel')}</span>
+                <strong>
+                  {stayBar.kind === 'book'
+                    ? formatFcfa(stayBar.total)
+                    : formatFcfa(stayBar.fromPrice ?? property.price)}
+                </strong>
+              </div>
+            )}
+            <button
+              type="button"
+              className="pd-bar-btn"
+              onClick={() => {
+                if (isOwner) navigate(`/agent/stays/manage/${property.id}`)
+                else if (stayBar.kind === 'book') stayBar.submit()
+                else if (stayBar.kind === 'booked') navigate(`${stayBase}/stays/my?booking=${stayBar.bookingId}`)
+                else scrollToRooms()
+              }}
+              disabled={!isOwner && stayBar.kind === 'book' && stayBar.submitting}
+              aria-busy={!isOwner && stayBar.kind === 'book' && stayBar.submitting}
+            >
+              {isOwner
+                ? t('stays.manageAvailability')
+                : stayBar.kind === 'book'
+                  ? stayBar.label
+                  : stayBar.kind === 'booked'
+                    ? t('stays.receipt.viewBooking')
+                    : t('stays.chooseRoom')}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="pd-bottom-summary">
+              <strong>
+                {fcfa(mainPrice)}
+                {isRent && <span className="pd-bar-period"> /{t('listing.perMonthShort')}</span>}
+              </strong>
+              {!isOwner && !hasActiveBooking && (
+                <button
+                  type="button"
+                  className="pd-fee-link"
+                  onClick={showFeeInfo}
+                  aria-label={t('listing.feeInfoTitle', { amount: fcfa(totalFee) })}
+                >
+                  <span>{t('listing.visitFeeLine', { amount: fcfa(totalFee) })}</span>
+                  <Info size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {isOwner ? (
+              <button type="button" className="pd-bar-btn" onClick={() => navigate(`/property/edit/${property.id}`)}>
+                {t('listing.editListing')}
+              </button>
+            ) : hasActiveBooking ? (
+              <button type="button" className="pd-bar-btn" onClick={openOwnerChat}>
+                <MessageIcon size={18} aria-hidden="true" />
+                {t('propertyDetails.messageAgent')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="pd-bar-btn"
+                onClick={handleReserve}
+                disabled={reservationLoading}
+                aria-busy={reservationLoading}
+              >
+                {t('listing.bookVisit')}
+              </button>
+            )}
+          </>
         )}
       </div>
 
@@ -1037,36 +1032,32 @@ export default function PropertyDetail() {
 
       {/* Property Info */}
       <div className="property-content">
-        {/* Description */}
-        {property.description && (
-          <div style={{ 
-            backgroundColor: Colors.white,
-            padding: '20px',
-            borderRadius: '12px',
-            marginBottom: '20px'
-          }}>
-            <h3 style={{ 
-              fontSize: '18px', 
-              fontWeight: '600', 
-              color: Colors.neutral[900],
-              marginBottom: '12px'
-            }}>
-              {t('property.description')}
-            </h3>
-            <p style={{ 
-              fontSize: '14px', 
-              color: Colors.neutral[700],
-              lineHeight: '1.6'
-            }}>
-              {property.description}
-            </p>
-          </div>
-        )}
+        {/* Description. Phone numbers and emails typed into the text are hidden: questions go through the app. */}
+        <div className="pd-card pd-description">
+          <h3>{t('propertyDetails.description')}</h3>
+          <p className={descriptionOpen || !descriptionLong ? undefined : 'pd-clamp'}>
+            {descriptionText || t('property.noDescription')}
+          </p>
+          {!!descriptionText && (
+            <div className="pd-link-row">
+              {descriptionLong && (
+                <button type="button" className="pd-link" onClick={() => setDescriptionOpen((v) => !v)} aria-expanded={descriptionOpen}>
+                  {descriptionOpen ? t('listing.showLess') : t('listing.readMore')}
+                </button>
+              )}
+              <a className="pd-link" href={translateUrl} target="_blank" rel="noopener noreferrer">
+                {t('listing.translate')}
+              </a>
+            </div>
+          )}
+        </div>
 
         {/* Stays: the rooms, priced for the guest's dates, before amenities. */}
         {property.type === 'stay' && (
           <StayRooms
             propertyId={property.id}
+            initialRoom={resumeRoom}
+            initialNote={resumeNote}
             search={staySearch}
             onSearchChange={setStaySearch}
             onMessageHost={() => navigate(`/chat/${property.owner_id}?propertyId=${property.id}`)}
@@ -1085,7 +1076,7 @@ export default function PropertyDetail() {
           <div className="pd-card">
             <h3>{t('propertyDetails.amenities')}</h3>
             <div className="pd-amenities">
-              {property.amenities.map((amenity, index) => (
+              {(amenitiesOpen ? property.amenities : property.amenities.slice(0, 6)).map((amenity, index) => (
                 <div key={index} className="pd-amenity">
                   {(() => { const Icon = amenityIcon(amenity); return <Icon size={18} aria-hidden="true" /> })()}
                   {/* Stay amenities are stored as keys ("wifi"); older ones are free text. */}
@@ -1093,6 +1084,11 @@ export default function PropertyDetail() {
                 </div>
               ))}
             </div>
+            {property.amenities.length > 6 && (
+              <button type="button" className="pd-link pd-more-link" onClick={() => setAmenitiesOpen((v) => !v)} aria-expanded={amenitiesOpen}>
+                {amenitiesOpen ? t('listing.showLess') : t('listing.showAllAmenities', { n: property.amenities.length })}
+              </button>
+            )}
           </div>
         )}
 
@@ -1100,6 +1096,12 @@ export default function PropertyDetail() {
         {mapCoordinate && (
           <div className="pd-card">
             <h3>{t('propertyDetails.location')}</h3>
+            {!!fullAddress && (
+              <div className="pd-full-address">
+                <MapPin size={16} aria-hidden="true" />
+                <span>{fullAddress}</span>
+              </div>
+            )}
             <div className="pd-inline-map">
               <MapView markers={noMapMarkers} focus={mapCoordinate} scrollZoom={false} />
             </div>
@@ -1118,7 +1120,15 @@ export default function PropertyDetail() {
         {/* Agent: who lists this property. Contact opens once a visit is booked. */}
         {property.owner && (
           <div className="pd-card">
-            <h3>{property.type === 'stay' ? t('stays.yourHost') : t('propertyDetails.propertyAgent')}</h3>
+            <h3>
+              {isStay
+                ? t('stays.yourHost')
+                : property.owner.role === 'landlord'
+                  ? t('propertyDetails.roleLandlord')
+                  : property.owner.role === 'agent' || property.owner.is_verified_agent
+                    ? t('propertyDetails.roleAgent')
+                    : t('propertyDetails.propertyAgent')}
+            </h3>
             <button type="button" className="pd-owner-row" onClick={() => navigate(`/agents/${property.owner?.id}`)}>
               {property.owner.avatar_url ? (
                 <img src={property.owner.avatar_url} alt="" className="pd-owner-avatar" loading="lazy" />
@@ -1149,12 +1159,8 @@ export default function PropertyDetail() {
             {!isOwner && (
               hasActiveBooking || property.type === 'stay' ? (
                 <div className="pd-owner-actions">
-                  <button
-                    type="button"
-                    className="pd-btn pd-btn-primary"
-                    onClick={() => navigate(`/chat/${property.owner_id}?propertyId=${property.id}`)}
-                  >
-                    <MessageIcon size={16} aria-hidden="true" />
+                  <button type="button" className="pd-btn pd-btn-secondary" onClick={openOwnerChat}>
+                    <MessageIcon size={18} aria-hidden="true" />
                     {property.type === 'stay' ? t('stays.messageHost') : t('propertyDetails.messageAgent')}
                   </button>
                 </div>
@@ -1173,7 +1179,9 @@ export default function PropertyDetail() {
           </div>
         )}
 
-        {/* Reviews */}
+        {/* Reviews: the section shows once there is a review; before that a short
+            "no reviews yet" line sits under the title instead of a big empty block. */}
+        {(reviewsLoading || propertyReviews.length > 0) && (
         <div>
           <h3 style={{
             fontSize: '20px',
@@ -1187,10 +1195,6 @@ export default function PropertyDetail() {
 
           {reviewsLoading ? (
             <ListItemSkeleton count={2} leading="avatar" lines={3} flush />
-          ) : propertyReviews.length === 0 ? (
-            <div style={{ border: `1px solid ${Colors.neutral[100]}`, backgroundColor: Colors.white }}>
-              <EmptyState compact icon={Star} title={t('propertyDetails.reviewsEmptyTitle')} body={property.type === 'stay' ? t('stays.reviewsEmptyBody') : t('propertyDetails.reviewsEmptyBody')} />
-            </div>
           ) : (
             <>
               {averageRating !== null && (
@@ -1230,6 +1234,7 @@ export default function PropertyDetail() {
             </>
           )}
         </div>
+        )}
 
       </div>
 
@@ -1402,6 +1407,9 @@ export default function PropertyDetail() {
         paymentElapsed={paymentStartedAt !== null ? paymentElapsed : null}
         closeLocked={paymentLocked}
       />
+
+      {/* The listing reference, for support: kept out of the header. */}
+      <p className="pd-footer-id">{t('listing.listingId', { id: String(property.id).slice(0, 8).toUpperCase() })}</p>
       </div>
     </>
   )

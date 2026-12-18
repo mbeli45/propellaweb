@@ -1,17 +1,30 @@
-import { useMemo } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import type { StayFit } from '@/hooks/useStayAvailability'
 import { useNavigate } from 'react-router-dom'
-import { MapPin, BedDouble, Bath, Share2, Edit, Trash2, Play, ShieldCheck } from 'lucide-react'
-import { useThemeMode } from '@/contexts/ThemeContext'
+import { MapPin, BedDouble, Bath, Ruler, Share2, Edit, Trash2, Play, ShieldCheck, Heart, Home as HomeIcon } from 'lucide-react'
 import { useLanguage } from '@/contexts/I18nContext'
-import { getColors } from '@/constants/Colors'
-import { calculateRentPrices, formatPrice as formatPriceUtil } from '@/utils/shareUtils'
+import { useDialog } from '@/contexts/DialogContext'
 import { useShare } from '@/hooks/useShare'
 import { isVideoUrl } from '@/utils/videoUtils'
 import { formatLastVerified, isAvailabilityStale } from '@/hooks/usePropertyAvailability'
 import { useAuth } from '@/contexts/AuthContext'
 import { isReservedByViewer } from '@/lib/propertyVisibility'
 import { AMENITY_ICONS } from '@/components/stays/StayUI'
+import { useSavedIds } from '@/hooks/useSavedProperties'
+import { useSignInPrompt } from '@/hooks/useSignInPrompt'
+import ModerationActions from '@/components/moderation/ModerationActions'
+import VerifiedBadge from '@/components/listing/VerifiedBadge'
+import {
+  advanceLabel,
+  advanceRange,
+  cleanTitle,
+  fcfa,
+  moveInFrom,
+  propertyTypeLabel,
+  rentPrices,
+  shortLocation,
+  specParts,
+} from '@/components/listing/listingFormat'
 import './PropertyCard.css'
 import VideoThumbnail from './VideoThumbnail'
 
@@ -66,9 +79,12 @@ export interface PropertyData {
   }
 }
 
+export type CardVariant = 'card' | 'list'
 
 interface PropertyCardProps {
   property: PropertyData
+  /** Big photo card (default) or a compact row for lists and results. */
+  variant?: CardVariant
   horizontal?: boolean
   isOwner?: boolean
   onEdit?: () => void
@@ -84,8 +100,14 @@ interface PropertyCardProps {
   stayFit?: StayFit | null
 }
 
+/**
+ * A listing in the fixed order used across Propella: price, money line,
+ * title, place, specs. Same design as the app's card, as a big photo card
+ * or a compact list row.
+ */
 export default function PropertyCard({
   property,
+  variant = 'card',
   horizontal = false,
   isOwner = false,
   onEdit,
@@ -95,574 +117,316 @@ export default function PropertyCard({
   onConfirmAvailability,
   confirmingAvailability = false,
   onClick,
+  source,
   stayFit,
 }: PropertyCardProps) {
   const { user } = useAuth()
-  const { colorScheme } = useThemeMode()
   const { t, currentLanguage } = useLanguage()
-  const Colors = getColors(colorScheme)
+  const { alert } = useDialog()
   const navigate = useNavigate()
   const { shareProperty } = useShare()
+  const promptSignIn = useSignInPrompt()
+  const { isSaved, toggle } = useSavedIds(user?.id)
+  const isList = variant === 'list'
+  const saved = !!onRemoveSaved || isSaved(property.id)
+  const availabilityStale = isAvailabilityStale(property.availability_confirmed_at)
+  // The "more" menu (report, block) for anyone except the owner.
+  const canModerate = !isOwner && !!property.owner_id && (!user || user.id !== property.owner_id)
+  const showActions = source !== 'agent_profile'
+  const showHeart = showActions && !isOwner
 
   const handleClick = () => {
-    if (onClick) {
-      onClick()
-    } else {
-      navigate(`/property/${property.id}`)
-    }
+    if (onClick) onClick()
+    else navigate(`/property/${property.id}`)
   }
 
   const handleShare = async (e: React.MouseEvent) => {
     e.stopPropagation()
     if (property.owner_review_pending) return
-    if (onShare) {
-      onShare()
-    } else {
-      await shareProperty(property)
-    }
+    if (onShare) onShare()
+    else await shareProperty(property)
   }
 
+  const handleHeart = useCallback(async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (onRemoveSaved) {
+      onRemoveSaved()
+      return
+    }
+    if (!user) {
+      promptSignIn(t('auth.signInPromptSave'))
+      return
+    }
+    const result = await toggle(property.id)
+    if (!result.ok && 'error' in result && result.error) alert(t('saved.saveFailed'), 'error', t('common.error'))
+  }, [onRemoveSaved, user, promptSignIn, t, toggle, property.id, alert])
+
+  // A photo first; a video's poster when there is no photo.
   const displayMedia = useMemo(() => {
-    const candidates = [
-      ...(property.images || []),
-      ...(property.image ? [property.image] : []),
-    ]
+    const candidates = [...(property.images || []), ...(property.image ? [property.image] : [])]
     const firstImage = candidates.find((url) => url && !isVideoUrl(url))
     if (firstImage) return { url: firstImage, isVideo: false }
     const firstVideo = candidates.find((url) => url && isVideoUrl(url))
     if (firstVideo) return { url: firstVideo, isVideo: true }
-    return { url: '/property-video-placeholder.svg', isVideo: false }
+    return null
   }, [property.image, property.images])
 
+  const hasVideo = useMemo(
+    () => [...(property.images || []), property.image].some((url) => !!url && isVideoUrl(url)),
+    [property.image, property.images],
+  )
+
+  // ---- Facts, in the fixed order: price, money line, title, place, specs ----
+  const isStay = property.type === 'stay'
+  const isRent = property.type === 'rent'
+  const { monthlyPrice, yearlyPrice } = isRent ? rentPrices(property) : { monthlyPrice: 0, yearlyPrice: 0 }
+  const mainPrice = isStay ? (stayFit?.fromPrice ?? property.price) : isRent ? monthlyPrice : property.price
+  const period = isStay ? t('listing.perNight') : isRent ? t('listing.perMonth') : null
+  const advance = isRent ? advanceRange(property) : null
+  const moveIn = moveInFrom(property)
+  const moneyLine = isRent
+    ? moveIn && advance
+      ? t('listing.moveInFrom', { amount: fcfa(moveIn), advance: advanceLabel(t, advance) })
+      : yearlyPrice ? t('listing.perYear', { amount: fcfa(yearlyPrice) }) : ''
+    : property.type === 'sale' && property.area && property.price
+      ? t('listing.perSqm', { amount: fcfa(property.price / property.area) })
+      : ''
+  const stayLine = isStay && stayFit && !stayFit.noRooms
+    ? {
+        text: stayFit.full ? t('stays.fullForDates') : t('stays.roomsLeftForDates', { count: stayFit.roomsLeft }),
+        tone: stayFit.full ? 'full' : stayFit.roomsLeft <= 2 ? 'low' : 'ok',
+      }
+    : null
+  const typeTag = isStay
+    ? (property.stay_kind ? t(`stays.kinds.${property.stay_kind}`) : t('stays.typeLabel'))
+    : propertyTypeLabel(t, property.property_type)
+  const dealTag = isStay ? null : isRent ? t('listing.forRent') : t('listing.forSale')
+  const place = shortLocation(property) || t('propertyCard.locationNotSpecified')
+  const displayTitle = cleanTitle(property.title) || t('propertyCard.untitledProperty')
+  const specs = specParts(t, property)
+  const reservedByMe = isReservedByViewer(property, user?.id)
+  const statusLabel = isOwner && property.status
+    ? property.owner_review_pending
+      ? t('identity.listingInReview')
+      : t(`propertyStatus.${property.status}`, property.status.charAt(0).toUpperCase() + property.status.slice(1))
+    : null
+
+  const media = displayMedia ? (
+    displayMedia.isVideo ? (
+      <VideoThumbnail src={displayMedia.url} alt="" className="pc-image" />
+    ) : (
+      <img
+        src={displayMedia.url}
+        alt=""
+        className="pc-image"
+        loading="lazy"
+        decoding="async"
+        onError={(e) => { e.currentTarget.style.visibility = 'hidden' }}
+      />
+    )
+  ) : (
+    // No photo yet: a neutral placeholder, never a stretched logo.
+    <div className="pc-image pc-no-photo">
+      <HomeIcon size={isList ? 28 : 40} aria-hidden="true" />
+      <span>{t('listing.noPhoto')}</span>
+    </div>
+  )
+
+  const heartButton = showHeart ? (
+    <button
+      type="button"
+      className={`pc-icon-btn${isList ? ' pc-icon-btn--flat' : ''}${saved ? ' is-saved' : ''}`}
+      onClick={handleHeart}
+      aria-label={saved ? t('saved.removeFromSaved') : t('saved.addToSaved')}
+      aria-pressed={saved}
+    >
+      <span className="pc-circle"><Heart size={isList ? 20 : 18} fill={saved ? 'currentColor' : 'none'} /></span>
+    </button>
+  ) : null
+
+  const ownerButtons = isOwner && showActions ? (
+    <>
+      <button
+        type="button"
+        className="pc-icon-btn"
+        onClick={handleShare}
+        disabled={property.owner_review_pending}
+        title={property.owner_review_pending ? t('identity.listingInReview') : undefined}
+        aria-label={t('listing.share')}
+      >
+        <span className="pc-circle"><Share2 size={16} /></span>
+      </button>
+      {onEdit && (
+        <button type="button" className="pc-icon-btn" onClick={(e) => { e.stopPropagation(); onEdit() }} aria-label={t('common.edit')}>
+          <span className="pc-circle"><Edit size={16} /></span>
+        </button>
+      )}
+      {onDelete && (
+        <button type="button" className="pc-icon-btn pc-icon-btn--danger" onClick={(e) => { e.stopPropagation(); onDelete() }} aria-label={t('common.delete')}>
+          <span className="pc-circle"><Trash2 size={16} /></span>
+        </button>
+      )}
+    </>
+  ) : null
+
+  const moreButton = canModerate && showActions && !isList ? (
+    // Stops the click reaching the card; the menu has share, report and block.
+    <span className="pc-more" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <ModerationActions
+        targetUserId={property.owner_id}
+        targetUserName={property.owner?.full_name}
+        contentType="property"
+        contentId={property.id}
+        size="compact"
+        mode="menu"
+        triggerClassName="pc-icon-btn"
+        extraActions={property.owner_review_pending ? [] : [{
+          key: 'share',
+          label: t('listing.share'),
+          Icon: Share2,
+          onClick: () => { void (onShare ? onShare() : shareProperty(property)) },
+        }]}
+      />
+    </span>
+  ) : null
+
+  const badge = onConfirmAvailability ? (
+    <button
+      type="button"
+      className={`pc-confirm${availabilityStale ? ' is-stale' : ''}`}
+      onClick={(e) => { e.stopPropagation(); onConfirmAvailability() }}
+      disabled={confirmingAvailability}
+    >
+      <ShieldCheck size={12} aria-hidden="true" />
+      <span>
+        {availabilityStale
+          ? t('availability.confirmStillAvailable', 'Confirm still available')
+          : formatLastVerified(property.availability_confirmed_at, t, currentLanguage)}
+      </span>
+    </button>
+  ) : showActions ? (
+    <VerifiedBadge confirmedAt={property.availability_confirmed_at} onPhoto compact={isList} />
+  ) : null
+
+  const priceRow = (
+    <p className="pc-price-row">
+      <span className="pc-price">{isStay ? t('listing.fromPrice', { price: fcfa(mainPrice) }) : fcfa(mainPrice)}</span>
+      {period ? <span className="pc-period"> / {period}</span> : null}
+    </p>
+  )
+
+  const specsRow = isStay ? (() => {
+    // Amenities we have an icon for; free-text ones stay on the stay page.
+    const known = (property.amenities || []).filter((a) => AMENITY_ICONS[a])
+    if (!known.length) return null
+    const shown = known.slice(0, horizontal ? 3 : 4)
+    return (
+      <ul className="pc-specs" aria-label={t('propertyDetails.amenities', 'Amenities')}>
+        {shown.map((a) => {
+          const Icon = AMENITY_ICONS[a]
+          return (
+            <li key={a} className="pc-spec">
+              <Icon size={14} aria-hidden="true" />
+              <span>{t(`stays.amenities.${a}`, a)}</span>
+            </li>
+          )
+        })}
+        {known.length > shown.length && <li className="pc-spec">+{known.length - shown.length}</li>}
+      </ul>
+    )
+  })() : specs.length > 0 ? (
+    <ul className="pc-specs" aria-label={specs.join(', ')}>
+      {!!property.bedrooms && <li className="pc-spec"><BedDouble size={14} aria-hidden="true" /><span>{specs[0]}</span></li>}
+      {!!property.bathrooms && <li className="pc-spec"><Bath size={14} aria-hidden="true" /><span>{specs[property.bedrooms ? 1 : 0]}</span></li>}
+      {!!property.area && <li className="pc-spec"><Ruler size={14} aria-hidden="true" /><span>{property.area} m²</span></li>}
+    </ul>
+  ) : null
+
+  const label = [displayTitle, fcfa(mainPrice), place].filter(Boolean).join(', ')
+
+  if (isList) {
+    return (
+      <div
+        className="property-card pc-list"
+        onClick={handleClick}
+        onKeyDown={(e) => { if (e.target === e.currentTarget && e.key === 'Enter') handleClick() }}
+        tabIndex={0}
+        role="link"
+        aria-label={label}
+      >
+        <div className="pc-list-media">
+          {media}
+          {hasVideo && (
+            <span className="pc-video-dot" aria-hidden="true"><Play size={10} fill="currentColor" /></span>
+          )}
+          {badge && <div className="pc-list-badge">{badge}</div>}
+        </div>
+        <div className="pc-list-body">
+          <div className="pc-list-top">
+            <div style={{ flex: 1, minWidth: 0 }}>{priceRow}</div>
+            {heartButton}
+            {ownerButtons}
+          </div>
+          <p className="pc-list-title">{displayTitle}</p>
+          <p className="pc-list-place">{place}</p>
+          <p className="pc-list-specs">
+            {stayLine
+              ? <span className={`pc-stay-fit pc-stay-fit--${stayLine.tone}`}>{stayLine.text}</span>
+              : [typeTag, ...specs].filter(Boolean).join(' · ')}
+          </p>
+          {statusLabel && <span className="pc-tag pc-tag--status">{statusLabel}</span>}
+          {reservedByMe && <span className="pc-tag pc-tag--booked">{t('propertyCard.bookedByYou', 'Booked by you')}</span>}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div
-      className={`property-card ${horizontal ? 'horizontal' : ''}`}
+      className={`property-card pc-card${horizontal ? ' horizontal' : ''}`}
       onClick={handleClick}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && e.key === 'Enter') handleClick() }}
       tabIndex={0}
       role="link"
-      aria-label={property.title || t('propertyCard.untitledProperty')}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && event.key === 'Enter') handleClick()
-      }}
-      style={{
-        backgroundColor: Colors.white,
-        borderRadius: '16px',
-        overflow: 'hidden',
-        cursor: 'pointer',
-        boxShadow: colorScheme === 'dark'
-          ? '0 2px 8px rgba(0, 0, 0, 0.3)'
-          : '0 2px 8px rgba(0, 0, 0, 0.08)',
-        transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-      }}
+      aria-label={label}
     >
-      <div
-        className="property-card-image-container"
-        style={{
-          position: 'relative',
-          aspectRatio: '16 / 10',
-          overflow: 'hidden',
-        }}
-      >
-        {displayMedia.isVideo ? (
-          <>
-            <VideoThumbnail src={displayMedia.url} alt={property.title} className="property-card-image" />
-            <div
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: '50%',
-                transform: 'translate(-50%, -50%)',
-                width: horizontal ? '40px' : '52px',
-                height: horizontal ? '40px' : '52px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(0, 0, 0, 0.55)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 2,
-                pointerEvents: 'none',
-              }}
-            >
-              <Play size={horizontal ? 18 : 24} color="#FFFFFF" fill="#FFFFFF" />
-            </div>
-          </>
-        ) : (
-          <img
-            src={displayMedia.url}
-            alt={property.title}
-            className="property-card-image"
-            loading="lazy"
-            decoding="async"
-            onError={(e) => {
-              e.currentTarget.src = '/property-video-placeholder.svg'
-            }}
-          />
-        )}
-        {/* Gradient Overlay */}
-        <div className="property-card-gradient-overlay" />
-
-        {/* Watermark */}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '10px',
-            right: '10px',
-            opacity: 0.3,
-            zIndex: 1,
-            pointerEvents: 'none',
-          }}
-        >
-          <img
-            src="/watermark-logo.png"
-            alt="Propella"
-            style={{
-              width: '40px',
-              height: '40px',
-            }}
-            onError={(e) => {
-              e.currentTarget.style.display = 'none'
-            }}
-          />
+      <div className="pc-media">
+        {media}
+        {/* Tags on the photo: what it is and the deal. */}
+        <div className="pc-tags" aria-hidden="true">
+          {typeTag && <span className="pc-photo-tag">{typeTag}</span>}
+          {dealTag && <span className="pc-photo-tag">{dealTag}</span>}
         </div>
-        <div
-          className="property-card-actions"
-          style={{
-            position: 'absolute',
-            top: '12px',
-            right: '12px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            zIndex: 3,
-          }}
-        >
-          {/* Verified Badge - Only show for non-owners. Lives in the action row so
-              it never overlaps the buttons, however many of them are rendered. */}
-          {property.isVerified && !isOwner && (
-            <div className="property-card-verified-badge">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M4.5 7L6.5 9L9.5 5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-          )}
-          {isOwner && (
-            <>
-              {onEdit && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onEdit()
-                  }}
-                  style={{
-                    backgroundColor: colorScheme === 'dark'
-                      ? 'rgba(24, 24, 27, 0.9)'
-                      : 'rgba(255, 255, 255, 0.9)',
-                    border: 'none',
-                    borderRadius: '20px',
-                    padding: '6px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: colorScheme === 'dark'
-                      ? '0 1px 2px rgba(0, 0, 0, 0.3)'
-                      : '0 1px 2px rgba(0, 0, 0, 0.1)',
-                  }}
-                  title={t('common.edit') || 'Edit'}
-                >
-                  <Edit size={18} color={Colors.primary[600]} />
-                </button>
-              )}
-              {onDelete && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onDelete()
-                  }}
-                  style={{
-                    backgroundColor: colorScheme === 'dark'
-                      ? 'rgba(24, 24, 27, 0.9)'
-                      : 'rgba(255, 255, 255, 0.9)',
-                    border: 'none',
-                    borderRadius: '20px',
-                    padding: '6px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: colorScheme === 'dark'
-                      ? '0 1px 2px rgba(0, 0, 0, 0.3)'
-                      : '0 1px 2px rgba(0, 0, 0, 0.1)',
-                  }}
-                  title={t('common.delete') || 'Delete'}
-                >
-                  <Trash2 size={18} color={Colors.error[600]} />
-                </button>
-              )}
-            </>
-          )}
-          {onRemoveSaved && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                onRemoveSaved()
-              }}
-              style={{
-                backgroundColor: colorScheme === 'dark'
-                  ? 'rgba(24, 24, 27, 0.9)'
-                  : 'rgba(255, 255, 255, 0.9)',
-                border: 'none',
-                borderRadius: '20px',
-                padding: '6px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: colorScheme === 'dark'
-                  ? '0 1px 2px rgba(0, 0, 0, 0.3)'
-                  : '0 1px 2px rgba(0, 0, 0, 0.1)',
-              }}
-              title={t('saved.removeFromSaved')}
-              aria-label={t('saved.removeFromSaved')}
-            >
-              <Trash2 size={18} color={Colors.error[600]} />
-            </button>
-          )}
-          <button
-            aria-label={t('common.share', 'Share property')}
-            disabled={property.owner_review_pending}
-            title={property.owner_review_pending ? t('identity.listingInReview') : undefined}
-            onClick={handleShare}
-            style={{
-              backgroundColor: colorScheme === 'dark'
-                ? 'rgba(24, 24, 27, 0.9)'
-                : 'rgba(255, 255, 255, 0.9)',
-              border: 'none',
-              borderRadius: '20px',
-              padding: '6px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: colorScheme === 'dark'
-                ? '0 1px 2px rgba(0, 0, 0, 0.3)'
-                : '0 1px 2px rgba(0, 0, 0, 0.1)',
-            }}
-          >
-            <Share2 size={18} color={Colors.primary[600]} />
-          </button>
-        </div>
-
-        {onConfirmAvailability && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              onConfirmAvailability()
-            }}
-            disabled={confirmingAvailability}
-            style={{
-              position: 'absolute',
-              right: '12px',
-              bottom: '10px',
-              maxWidth: 'calc(100% - 24px)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '4px 8px',
-              borderRadius: '999px',
-              border: 'none',
-              backgroundColor: isAvailabilityStale(property.availability_confirmed_at)
-                ? '#B45309'
-                : 'rgba(5, 150, 105, 0.92)',
-              color: 'white',
-              fontSize: horizontal ? '10px' : '11px',
-              fontWeight: 600,
-              cursor: confirmingAvailability ? 'default' : 'pointer',
-              opacity: confirmingAvailability ? 0.6 : 1,
-              zIndex: 4,
-            }}
-          >
-            <ShieldCheck size={12} color="#fff" />
-            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {isAvailabilityStale(property.availability_confirmed_at)
-                ? t('availability.confirmStillAvailable', 'Confirm still available')
-                : formatLastVerified(property.availability_confirmed_at, t, currentLanguage)}
-            </span>
-          </button>
+        {showActions && (
+          <div className="pc-actions">
+            {heartButton}
+            {ownerButtons}
+            {moreButton}
+          </div>
         )}
-
-        {/* Availability freshness - clients need to know the listing has been
-            re-confirmed recently, not just that it was posted at some point. */}
-        {!onConfirmAvailability && (
-        <div
-          style={{
-            position: 'absolute',
-            left: '12px',
-            bottom: '10px',
-            maxWidth: 'calc(100% - 24px)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            padding: '3px 8px',
-            borderRadius: '999px',
-            backgroundColor: 'rgba(0, 0, 0, 0.6)',
-            zIndex: 3,
-          }}
-        >
-          <ShieldCheck
-            size={12}
-            color={isAvailabilityStale(property.availability_confirmed_at) ? '#FCD34D' : '#6EE7B7'}
-          />
-          <span
-            style={{
-              color: 'white',
-              fontSize: horizontal ? '10px' : '11px',
-              fontWeight: 600,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {formatLastVerified(property.availability_confirmed_at, t, currentLanguage)}
+        {badge && <div className="pc-badge">{badge}</div>}
+        {hasVideo && (
+          <span className="pc-video-chip" aria-hidden="true">
+            <Play size={10} fill="currentColor" />
+            {t('listing.video')}
           </span>
-        </div>
         )}
       </div>
-
-      <div
-        className="property-card-info"
-        style={{
-          padding: horizontal ? '12px' : '20px',
-        }}
-      >
-        {/* Badges Row */}
-        <div
-          className="property-card-badges"
-        >
-          {/* Status Badge - Only show for owner */}
-          {isOwner && property.status && (
-            <span
-            >
-              {property.owner_review_pending ? t('identity.listingInReview') : property.status.charAt(0).toUpperCase() + property.status.slice(1)}
-            </span>
-          )}
-
-          {/* Category Badge */}
-          <span
-          >
-            {(property.category || 'standard').charAt(0).toUpperCase() + (property.category || 'standard').slice(1)}
-          </span>
-
-          {/* Type Badge (For Rent/For Sale) */}
-          <span
-          >
-            {property.type === 'stay' ? t('stays.typeLabel') : property.type === 'rent' ? t('property.forRent') : t('property.forSale')}
-          </span>
-
-          {/* This listing is hidden from everyone else - say why it is still
-              here rather than leaving it looking un-booked. */}
-          {isReservedByViewer(property, user?.id) && (
-            <span
-            >
-              {t('propertyCard.bookedByYou', 'Booked by you')}
-            </span>
-          )}
-        </div>
-
-
-        {property.type === 'rent' ? (() => {
-          const { monthlyPrice, yearlyPrice } = calculateRentPrices(property.price, property.rent_period)
-          return (
-            <>
-              <div
-                style={{
-                  fontSize: horizontal ? '16px' : '20px',
-                  fontWeight: '700',
-                  color: Colors.primary[600],
-                  marginBottom: '4px',
-                }}
-              >
-                {formatPriceUtil(monthlyPrice)} / {t('propertyCard.month')}
-              </div>
-              <div
-                style={{
-                  fontSize: horizontal ? '12px' : '14px',
-                  fontWeight: '500',
-                  color: Colors.neutral[500],
-                  marginBottom: '6px',
-                }}
-              >
-                ({formatPriceUtil(yearlyPrice)} / {t('propertyCard.year')})
-              </div>
-              {(property.advance_months_min || property.advance_months_max) && (
-                <div
-                  style={{
-                    fontSize: horizontal ? '11px' : '13px',
-                    fontWeight: '500',
-                    color: Colors.neutral[700],
-                    marginBottom: '6px',
-                    backgroundColor: Colors.neutral[50],
-                    padding: '4px 8px',
-                    borderRadius: '8px',
-                    display: 'inline-block',
-                  }}
-                >
-                  {t('propertyCard.advance')}: {property.advance_months_min || 6}–{property.advance_months_max || 12} {t('propertyCard.months')}
-                </div>
-              )}
-            </>
-          )
-        })() : (
-          <div
-            style={{
-              fontSize: horizontal ? '16px' : '20px',
-              fontWeight: '700',
-              color: Colors.primary[600],
-              marginBottom: '4px',
-            }}
-          >
-            {property.type === 'stay'
-              ? t('stays.fromPerNight', { price: formatPriceUtil(stayFit?.fromPrice ?? property.price) })
-              : formatPriceUtil(property.price)}
-          </div>
+      <div className="pc-body">
+        {priceRow}
+        {stayLine ? (
+          <p className={`pc-money pc-stay-fit pc-stay-fit--${stayLine.tone}`}>{stayLine.text}</p>
+        ) : (
+          <p className="pc-money">{moneyLine}</p>
         )}
-        {property.type === 'stay' && stayFit && !stayFit.noRooms && (
-          <div className={`pc-stay-fit pc-stay-fit--${stayFit.full ? 'full' : stayFit.roomsLeft <= 2 ? 'low' : 'ok'}`}>
-            {stayFit.full ? t('stays.fullForDates') : t('stays.roomsLeftForDates', { count: stayFit.roomsLeft })}
-          </div>
-        )}
-
-        <h3
-          style={{
-            fontSize: horizontal ? '14px' : '16px',
-            fontWeight: '600',
-            color: Colors.neutral[900],
-            marginBottom: '6px',
-            lineHeight: horizontal ? '18px' : '22px',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-          }}
-        >
-          {property.title || t('propertyCard.untitledProperty')}
-        </h3>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            marginBottom: horizontal ? '8px' : '12px',
-          }}
-        >
-          <MapPin size={14} color={Colors.neutral[500]} />
-          <span
-            style={{
-              fontSize: horizontal ? '12px' : '14px',
-              color: Colors.neutral[600],
-              marginLeft: '6px',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              flex: 1,
-            }}
-          >
-            {property.town ? `${property.town}, ${property.location}` : (property.location || t('propertyCard.locationNotSpecified'))}
-          </span>
-        </div>
-
-        <div
-          className="property-card-features"
-          style={{
-            // Stays: rooms are chosen on the stay page, so no bed/bath/m² chips.
-            display: property.type === 'stay' ? 'none' : 'flex',
-            gap: horizontal ? '12px' : '16px',
-            alignItems: 'center',
-          }}
-        >
-          {property.bedrooms !== undefined && property.bedrooms !== null && property.bedrooms > 0 && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <BedDouble size={14} color={Colors.primary[700]} />
-              <span
-                style={{
-                  fontSize: horizontal ? '11px' : '13px',
-                  color: Colors.neutral[700],
-                  fontWeight: '500',
-                }}
-              >
-                {t(property.bedrooms === 1 ? 'propertyCard.bedOne' : 'propertyCard.bedMany', { count: property.bedrooms })}
-              </span>
-            </div>
-          )}
-          {property.bathrooms !== undefined && property.bathrooms !== null && property.bathrooms > 0 && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Bath size={14} color={Colors.primary[700]} />
-              <span
-                style={{
-                  fontSize: horizontal ? '11px' : '13px',
-                  color: Colors.neutral[700],
-                  fontWeight: '500',
-                }}
-              >
-                {t(property.bathrooms === 1 ? 'propertyCard.bathOne' : 'propertyCard.bathMany', { count: property.bathrooms })}
-              </span>
-            </div>
-          )}
-          {property.area && property.area > 0 && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: horizontal ? '11px' : '13px',
-                  color: Colors.neutral[700],
-                  fontWeight: '500',
-                }}
-              >
-                {property.area} m²
-              </span>
-            </div>
-          )}
-        </div>
-
-        {property.type === 'stay' && (() => {
-          // Amenities we have an icon for; free-text ones on older listings stay on the stay page.
-          const known = (property.amenities || []).filter((a) => AMENITY_ICONS[a])
-          if (!known.length) return null
-          const shown = known.slice(0, horizontal ? 3 : 4)
-          return (
-            <ul className="pc-amenities" aria-label={t('propertyDetails.amenities', 'Amenities')}>
-              {shown.map((a) => {
-                const Icon = AMENITY_ICONS[a]
-                const label = t(`stays.amenities.${a}`, a)
-                return (
-                  <li key={a}>
-                    <Icon size={14} aria-hidden="true" />
-                    <span>{label}</span>
-                  </li>
-                )
-              })}
-              {known.length > shown.length && <li className="pc-amenities-more">+{known.length - shown.length}</li>}
-            </ul>
-          )
-        })()}
+        <h3 className="pc-title">{displayTitle}</h3>
+        <p className="pc-place">
+          <MapPin size={14} aria-hidden="true" />
+          <span>{place}</span>
+        </p>
+        {specsRow}
+        {statusLabel && <span className="pc-tag pc-tag--status">{statusLabel}</span>}
+        {reservedByMe && <span className="pc-tag pc-tag--booked">{t('propertyCard.bookedByYou', 'Booked by you')}</span>}
       </div>
     </div>
   )

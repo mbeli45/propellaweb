@@ -105,7 +105,8 @@ export default function ProfileHome({ workspace }: { workspace: 'user' | 'agent'
   if (!user) return null
 
   const name = user.full_name || t('common.user')
-  const roleLabel = user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'User'
+  // What the account is for, in plain words ("Home seeker", not the database role "normal").
+  const roleLabel = user.role ? t(`roles.${user.role}`, user.role.charAt(0).toUpperCase() + user.role.slice(1)) : t('sharedProfile.guest')
   const isVerified = !!(user as any).is_verified_agent
 
   return (

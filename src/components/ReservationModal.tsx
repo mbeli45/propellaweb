@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { X, CreditCard, Shield, AlertCircle } from 'lucide-react'
+import { X, CreditCard, Shield, AlertCircle, Check } from 'lucide-react'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useBottomSheet } from '@/contexts/BottomSheetContext'
 import { getColors } from '@/constants/Colors'
@@ -156,11 +156,17 @@ export default function ReservationModal({
               <button
                 className={`reservation-payment-method ${selectedPaymentMethod === 'mtn' ? 'selected' : ''}`}
                 onClick={() => onPaymentMethodSelect('mtn')}
+                aria-pressed={selectedPaymentMethod === 'mtn'}
                 style={{
-                  borderColor: selectedPaymentMethod === 'mtn' ? Colors.primary[600] : Colors.neutral[300],
+                  // Unselected: a clearly visible border. Selected: blue border and a check.
+                  borderColor: selectedPaymentMethod === 'mtn' ? Colors.primary[600] : '#868E99',
+                  borderWidth: selectedPaymentMethod === 'mtn' ? 2 : 1,
                   backgroundColor: selectedPaymentMethod === 'mtn' ? Colors.primary[50] : Colors.white,
                 }}
               >
+                {selectedPaymentMethod === 'mtn' && (
+                  <span className="reservation-payment-check" aria-hidden="true"><Check size={14} /></span>
+                )}
                 <img src="/mtn-logo.svg" alt="MTN Mobile Money" style={{ width: '40px', height: '40px' }} />
                 <span style={{
                   color: selectedPaymentMethod === 'mtn' ? Colors.primary[700] : Colors.neutral[900],
@@ -172,11 +178,17 @@ export default function ReservationModal({
               <button
                 className={`reservation-payment-method ${selectedPaymentMethod === 'orange' ? 'selected' : ''}`}
                 onClick={() => onPaymentMethodSelect('orange')}
+                aria-pressed={selectedPaymentMethod === 'orange'}
                 style={{
-                  borderColor: selectedPaymentMethod === 'orange' ? Colors.primary[600] : Colors.neutral[300],
+                  // Unselected: a clearly visible border. Selected: blue border and a check.
+                  borderColor: selectedPaymentMethod === 'orange' ? Colors.primary[600] : '#868E99',
+                  borderWidth: selectedPaymentMethod === 'orange' ? 2 : 1,
                   backgroundColor: selectedPaymentMethod === 'orange' ? Colors.primary[50] : Colors.white,
                 }}
               >
+                {selectedPaymentMethod === 'orange' && (
+                  <span className="reservation-payment-check" aria-hidden="true"><Check size={14} /></span>
+                )}
                 <img src="/orange-logo.svg" alt="Orange Money" style={{ width: '40px', height: '40px' }} />
                 <span style={{
                   color: selectedPaymentMethod === 'orange' ? Colors.primary[700] : Colors.neutral[900],
