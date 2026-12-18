@@ -103,6 +103,8 @@ export default function Privacy() {
             <li style={{ fontSize: '15px', color: Colors.neutral[700], lineHeight: '22px', marginBottom: '4px' }}>{t('privacy.searchHistory')}</li>
             <li style={{ fontSize: '15px', color: Colors.neutral[700], lineHeight: '22px', marginBottom: '4px' }}>{t('privacy.communicationLogs')}</li>
             <li style={{ fontSize: '15px', color: Colors.neutral[700], lineHeight: '22px', marginBottom: '4px' }}>{t('privacy.deviceInformation')}</li>
+            <li style={{ fontSize: '15px', color: Colors.neutral[700], lineHeight: '22px', marginBottom: '4px' }}>{t('privacy.bookingRecords')}</li>
+            <li style={{ fontSize: '15px', color: Colors.neutral[700], lineHeight: '22px', marginBottom: '4px' }}>{t('privacy.termsRecord')}</li>
           </ul>
 
           <h3 style={{ fontSize: '16px', fontWeight: '500', color: Colors.neutral[700], marginTop: '16px', marginBottom: '8px' }}>

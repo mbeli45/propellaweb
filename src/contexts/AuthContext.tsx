@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
+import { recordTermsAcceptance } from '@/lib/termsAcceptance'
+import { TERMS_VERSION } from '@/content/terms'
 import { supabase } from '@/lib/supabase'
 import { agentLandingRoute, isListerRole } from '@/lib/identity'
 import { Database } from '@/types/supabase'
@@ -187,6 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             full_name: fullName,
             role: role || 'user',
             eula_accepted_at: eulaAccepted ? new Date().toISOString() : null,
+            eula_version: eulaAccepted ? TERMS_VERSION : null,
           },
         },
       })
@@ -194,13 +197,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (signUpError) throw signUpError
       if (data.user) {
         // Best-effort persist EULA timestamp to the profile row created by auth trigger.
-        if (eulaAccepted) {
-          supabase
-            .from('profiles')
-            .update({ eula_accepted_at: new Date().toISOString() } as any)
-            .eq('id', data.user.id)
-            // The builder only runs when awaited or then'd; the result is best-effort.
-            .then(() => undefined)
+        // Needs a session; with email confirmation, EULAGate records it on first sign-in.
+        if (eulaAccepted && data.session) {
+          recordTermsAcceptance(data.user.id).catch(() => undefined)
         }
         await fetchProfile(data.user.id, true)
       }
@@ -212,12 +211,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const acceptEula = useCallback(async () => {
     if (!user?.id) throw new Error('Not authenticated')
-    const acceptedAt = new Date().toISOString()
-    const { error: updateError } = await supabase
-      .from('profiles')
-      .update({ eula_accepted_at: acceptedAt } as any)
-      .eq('id', user.id)
-    if (updateError) throw updateError
+    // Logs the version, time and device (falls back to the timestamp alone).
+    const acceptedAt = await recordTermsAcceptance(user.id)
     setUser((prev) => (prev ? ({ ...prev, eula_accepted_at: acceptedAt } as any) : prev))
     const cached = profileCache.get(user.id)
     if (cached) {

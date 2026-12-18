@@ -5,29 +5,44 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useThemeMode } from '@/contexts/ThemeContext'
 import { getColors } from '@/constants/Colors'
+import { fetchAcceptedTermsVersion, isOutdatedTerms } from '@/lib/termsAcceptance'
+import { TERMS_VERSION, termsEffectiveLabel } from '@/content/terms'
 
 /**
  * App Store guideline 1.2: existing users must accept the updated Terms of Use
  * (EULA) before continuing. Renders a blocking modal for signed-in users whose
- * profile has no eula_accepted_at timestamp.
+ * profile has no eula_accepted_at timestamp, or who accepted an older version
+ * than TERMS_VERSION (src/content/terms.ts).
  */
 export default function EULAGate() {
   const { user, acceptEula, signOut } = useAuth()
-  const { t } = useLanguage()
+  const { t, currentLanguage } = useLanguage()
   const { colorScheme } = useThemeMode()
   const Colors = useMemo(() => getColors(colorScheme), [colorScheme])
   const [accepted, setAccepted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const needsAcceptance = !!user && !((user as any).eula_accepted_at)
+  const neverAccepted = !!user && !((user as any).eula_accepted_at)
+  // Accepted before, but an older version: ask again after the terms change.
+  const [acceptedVersion, setAcceptedVersion] = useState<string | null>(null)
+  useEffect(() => {
+    setAcceptedVersion(null)
+    if (!user?.id || neverAccepted) return
+    let active = true
+    fetchAcceptedTermsVersion(user.id).then((v) => { if (active) setAcceptedVersion(v) })
+    return () => { active = false }
+  }, [user?.id, neverAccepted])
+  const outdated = !neverAccepted && isOutdatedTerms(acceptedVersion)
+  const needsAcceptance = neverAccepted || outdated
 
   // Accepted on the sign-up form, but the profile couldn't be written then:
   // with email confirmation there is no session until the email is verified.
   // Carry that acceptance over on first sign-in instead of asking again.
   const [checkingSignup, setCheckingSignup] = useState(true)
   useEffect(() => {
-    if (!needsAcceptance) { setCheckingSignup(false); return }
+    // Only for a first acceptance: an old sign-up tick doesn't cover newer terms.
+    if (!neverAccepted) { setCheckingSignup(false); return }
     let active = true
     setCheckingSignup(true)
     supabase.auth.getSession()
@@ -37,7 +52,7 @@ export default function EULAGate() {
       .catch(() => {})
       .finally(() => { if (active) setCheckingSignup(false) })
     return () => { active = false }
-  }, [needsAcceptance, acceptEula])
+  }, [neverAccepted, acceptEula])
 
   const handleAccept = useCallback(async () => {
     if (!accepted || submitting) return
@@ -45,6 +60,7 @@ export default function EULAGate() {
       setSubmitting(true)
       setError(null)
       await acceptEula()
+      setAcceptedVersion(TERMS_VERSION)
     } catch (e: any) {
       setError(e?.message || t('eula.mustAccept'))
     } finally {
@@ -87,6 +103,11 @@ export default function EULAGate() {
         </div>
 
         <div style={{ maxHeight: '240px', overflowY: 'auto', marginBottom: '12px' }}>
+          {outdated && (
+            <p style={{ fontSize: '14px', color: Colors.neutral[900], fontWeight: 600, lineHeight: '20px', marginTop: 0 }}>
+              {t('eula.updated', { date: termsEffectiveLabel(currentLanguage || 'en') })}
+            </p>
+          )}
           <p style={{ fontSize: '14px', color: Colors.neutral[700], lineHeight: '20px', marginTop: 0 }}>
             {t('eula.body')}
           </p>
