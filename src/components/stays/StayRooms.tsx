@@ -24,6 +24,7 @@ import {
   todayISO,
 } from '@/lib/stays'
 import { DayStrip, StayBookingCard, Stepper, formatFcfa, guestsLabel, nightsLabel, useStayBase } from './StayUI'
+import { StayRefundPolicy } from '@/components/refunds/RefundPolicy'
 import { DepositDialog } from './DepositDialog'
 import { savePendingAction } from '@/lib/pendingAction'
 
@@ -692,10 +693,11 @@ function RoomBooking({
         <p className="stay-rooms-book-note">
           <Info size={14} aria-hidden="true" />
           <span>
-            {`${t('stays.deposit.bookNote')} ${terms.free_cancel_days > 0 ? t('stays.deposit.policy', { days: terms.free_cancel_days, late: terms.late_refund_bps / 100 }) : t('stays.deposit.policyNone', { late: terms.late_refund_bps / 100 })}`}
+            {t('stays.deposit.bookNote')}
           </span>
         </p>
       )}
+      {quote.deposit > 0 && <StayRefundPolicy paid={quote.deposit} fee={quote.commission} checkIn={search.checkIn} terms={terms} />}
       <p className="stay-rooms-book-note">
         <MessageIcon size={14} aria-hidden="true" />
         <span>{t('stays.instant.beforeBook')}</span>

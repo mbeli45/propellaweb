@@ -1,0 +1,24 @@
+/* Cancellation & refunds: a short timeline before paying, one line on booking cards. */
+.refund-policy {
+  display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px;
+  border: 1px solid var(--color-neutral-200, #e5e7eb); background: var(--color-white, #fff);
+}
+.refund-policy-title {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  font-size: 14px; font-weight: 700; color: var(--color-neutral-900, #111827);
+}
+.refund-policy-title svg { color: var(--color-neutral-700, #374151); flex-shrink: 0; }
+.refund-policy-rows { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.refund-policy-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.refund-policy-row dt { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--color-neutral-800, #1f2937); }
+.refund-policy-row dd { margin: 0; font-size: 13px; font-weight: 600; text-align: right; color: var(--color-neutral-900, #111827); white-space: nowrap; }
+.refund-policy-row.is-now dt { font-weight: 600; }
+.refund-policy-row.is-passed { opacity: 0.5; }
+.refund-policy-tag {
+  padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: var(--color-neutral-100, #f3f4f6); color: var(--color-neutral-600, #4b5563);
+}
+.refund-policy-row.is-now .refund-policy-tag { background: var(--color-primary-50, #eff6ff); color: var(--color-primary-700, #1d4ed8); }
+.refund-policy-note { margin: 0; font-size: 12px; line-height: 17px; color: var(--color-neutral-500, #6b7280); }
+.refund-policy-line { display: flex; gap: 6px; margin: 0; font-size: 12px; line-height: 17px; color: var(--color-neutral-600, #4b5563); }
+.refund-policy-line svg { flex-shrink: 0; margin-top: 2px; color: var(--color-neutral-500, #6b7280); }

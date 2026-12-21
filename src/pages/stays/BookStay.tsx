@@ -21,6 +21,7 @@ import {
   stayQuote,
   todayISO,
 } from '@/lib/stays'
+import { StayRefundPolicy } from '@/components/refunds/RefundPolicy'
 
 interface StayProperty {
   id: string
@@ -265,9 +266,7 @@ export default function BookStay() {
             {quote && quote.deposit > 0 ? (
               <>
                 <Hint text={t('stays.deposit.bookNote')} />
-                <p className="stay-policy">
-                  {terms.free_cancel_days > 0 ? t('stays.deposit.policy', { days: terms.free_cancel_days, late: terms.late_refund_bps / 100 }) : t('stays.deposit.policyNone', { late: terms.late_refund_bps / 100 })}
-                </p>
+                <StayRefundPolicy paid={quote.deposit} fee={quote.commission} checkIn={checkIn} terms={terms} />
               </>
             ) : null}
             <Hint text={t('stays.instant.beforeBook')} />

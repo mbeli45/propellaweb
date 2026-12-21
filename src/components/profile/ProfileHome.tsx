@@ -211,22 +211,25 @@ export default function ProfileHome({ workspace }: { workspace: 'user' | 'agent'
         <SettingsRow icon={HelpCircle} label={t('help.helpAndSupport')} onClick={() => navigate(`${base}/profile/help`)} />
       </SettingsGroup>
 
-      <SettingsGroup footer={t('profileMenu.deleteAccountFooter')}>
+      {/* Sign out is an everyday action: neutral, and in its own group so a
+          slip cannot land on Delete account below it. */}
+      <SettingsGroup>
         <SettingsRow
           icon={LogOut}
           label={t('auth.signOut')}
-          tone="danger"
           onClick={async () => {
             const ok = await confirm({
               title: t('auth.signOut'),
               message: t('auth.confirmSignOut'),
               confirmText: t('auth.signOut'),
               cancelText: t('common.cancel'),
-              variant: 'danger',
+              variant: 'info',
             })
             if (ok) signOut()
           }}
         />
+      </SettingsGroup>
+      <SettingsGroup footer={t('profileMenu.deleteAccountFooter')}>
         <SettingsRow
           icon={Trash2}
           label={t('profile.deleteAccount')}

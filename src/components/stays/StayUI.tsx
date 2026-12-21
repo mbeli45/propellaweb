@@ -150,6 +150,7 @@ export function StayBookingCard({
   actions,
   onOpen,
   highlight = false,
+  footer,
 }: {
   booking: StayBooking
   t: TFunction
@@ -158,6 +159,8 @@ export function StayBookingCard({
   actions?: CardAction[]
   onOpen?: () => void
   highlight?: boolean
+  /** Shown above the actions, e.g. the refund rules. */
+  footer?: React.ReactNode
 }) {
   const nights = nightsBetween(booking.check_in, booking.check_out)
   const image = booking.property?.images?.[0]
@@ -221,6 +224,7 @@ export function StayBookingCard({
         {perspective === 'host' && booking.guest?.phone && <p className="stay-note">{booking.guest.phone}</p>}
         {booking.guest_note && <p className="stay-note">“{booking.guest_note}”</p>}
         {booking.host_note && perspective === 'guest' && <p className="stay-note">{booking.host_note}</p>}
+        {footer}
         {!!actions?.length && (
           <div className="rsv-actions">
             {actions.map((a) => (

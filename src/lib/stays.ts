@@ -199,17 +199,46 @@ export function stayQuote(terms: StayTerms, nightlyPrice: number, nights: number
 
 /**
  * What a guest cancelling now gets back. Mirrors public.cancel_stay_booking:
- * Propella's commission is never refunded; before the free-cancellation
- * deadline the rest comes back, after it only late_refund_bps of it does and
- * the host keeps the remainder. Null when nothing has been paid.
+ * before the free-cancellation deadline the whole payment comes back; after
+ * it only late_refund_bps of the payment minus Propella's commission does,
+ * Propella keeps its commission and the host the remainder. Null when nothing
+ * has been paid.
  */
 export function guestCancellation(b: Pick<StayBooking, 'payment_status' | 'deposit_amount' | 'commission_amount' | 'check_in'>, terms: StayTerms) {
   if (b.payment_status !== 'paid') return null;
   const fee = Number(b.commission_amount || 0);
   const net = Math.max(0, Number(b.deposit_amount || 0) - fee);
   const early = nightsBetween(todayISO(), b.check_in) >= terms.free_cancel_days;
-  const refund = early ? net : Math.round((net * terms.late_refund_bps) / 10000);
+  if (early) return { early, refund: Number(b.deposit_amount || 0), fee: 0, host: 0 };
+  const refund = Math.round((net * terms.late_refund_bps) / 10000);
   return { early, refund, fee, host: net - refund };
+}
+
+/**
+ * The refund rules for a stay as dates, amounts and percentages, so guests see
+ * exactly what comes back before and after paying. Same rule as
+ * guestCancellation and public.cancel_stay_booking: cancelling on or before
+ * `deadline` (free_cancel_days before check-in) returns the whole payment;
+ * later, and until the guest checks in, only late_refund_bps of it minus
+ * Propella's fee; once checked in the booking can't be cancelled. If the host
+ * cancels the guest gets it all back. Percentages are of what the guest pays.
+ * `early` says whether today is still on or before the deadline.
+ */
+export function refundSchedule(paid: number, fee: number, checkIn: string, terms: StayTerms) {
+  const late = Math.round((Math.max(0, paid - fee) * terms.late_refund_bps) / 10000);
+  const pct = (n: number) => (paid > 0 ? Math.round((n / paid) * 100) : 0);
+  const deadline = addDays(checkIn, -terms.free_cancel_days);
+  return {
+    paid,
+    feePct: terms.commission_bps / 100,
+    days: terms.free_cancel_days,
+    full: paid,
+    fullPct: 100,
+    late,
+    latePct: pct(late),
+    deadline,
+    early: todayISO() <= deadline,
+  };
 }
 
 /** Amount the host receives from the guest's payment, on the check-in day. */

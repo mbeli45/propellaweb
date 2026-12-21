@@ -3,6 +3,7 @@ import { Check, Home as HomeIcon, X } from 'lucide-react'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useBottomSheet } from '@/contexts/BottomSheetContext'
 import { VISIT_SLOTS, VisitSlotKey, isoDay, slotRange, visitDays } from '@/lib/visitSlots'
+import { VisitRefundPolicy } from '@/components/refunds/RefundPolicy'
 import './VisitDateSheet.css'
 
 export interface VisitChoice {
@@ -146,6 +147,7 @@ export default function VisitDateSheet({
               <p>{t('propertyDetails.feeNote')}</p>
             </div>
           )}
+          {mode === 'book' && !!fee && <VisitRefundPolicy />}
         </div>
 
         <div className="vds-footer">

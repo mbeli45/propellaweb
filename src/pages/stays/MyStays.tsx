@@ -24,6 +24,7 @@ import {
   stayErrorMessage,
   todayISO,
 } from '@/lib/stays'
+import { StayRefundPolicy } from '@/components/refunds/RefundPolicy'
 
 const ACTIVE = ['pending', 'awaiting_payment', 'confirmed', 'staying']
 
@@ -125,6 +126,12 @@ export default function MyStays() {
     }
   }
 
+  // Until the guest arrives, each card says what a cancellation would return.
+  const refundFooter = (b: StayBooking) =>
+    ['pending', 'awaiting_payment', 'confirmed'].includes(displayStatus(b)) && !b.checked_in_at && ['paid', 'due'].includes(b.payment_status) ? (
+      <StayRefundPolicy compact paid={Number(b.deposit_amount || b.total_amount || 0)} fee={Number(b.commission_amount || 0)} checkIn={b.check_in} terms={terms} />
+    ) : null
+
   const actionsFor = (b: StayBooking): CardAction[] => {
     const status = displayStatus(b)
     const list: CardAction[] = []
@@ -174,7 +181,7 @@ export default function MyStays() {
                 <span>{t('stays.instant.confirmBody')}</span>
               </p>
               {upcoming.map((b) => (
-                <StayBookingCard key={b.id} booking={b} t={t} locale={locale} perspective="guest" actions={actionsFor(b)} onOpen={() => open(b)} highlight={b.id === focusId} />
+                <StayBookingCard key={b.id} booking={b} t={t} locale={locale} perspective="guest" actions={actionsFor(b)} footer={refundFooter(b)} onOpen={() => open(b)} highlight={b.id === focusId} />
               ))}
             </ReservationSectionView>
           )}

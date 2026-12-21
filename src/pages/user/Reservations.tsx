@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useDialog } from '@/contexts/DialogContext'
+import { VisitRefundPolicy } from '@/components/refunds/RefundPolicy'
 import { useReservations } from '@/hooks/useReservations'
 import { useReservationDeals, dealNeedsAction } from '@/hooks/useReservationDeals'
 import { useFapshiPayment } from '@/hooks/useFapshiPayment'
@@ -422,7 +423,13 @@ export default function UserReservations() {
         schedule={{ label: scheduleLabel(reservation), value: formatVisitSlot(reservation, locale) }}
         amount={{ label: amountLabel(reservation), value: formatFcfa(reservation.amount) }}
         hint={hint}
-        deal={renderDeal(reservation)}
+        deal={
+          <>
+            {renderDeal(reservation)}
+            {/* Until the visit is done, say what happens to the fee. */}
+            {['pending', 'confirmed'].includes(reservation.status) && <VisitRefundPolicy compact />}
+          </>
+        }
         actions={actions}
         splitActions={split}
         footerAction={variant === 'hero' && reservation.property?.location ? {
