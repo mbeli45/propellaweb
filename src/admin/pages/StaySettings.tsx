@@ -55,7 +55,7 @@ export default function StaySettings() {
   const notify = useNotify();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [editor, setEditor] = useState<string | null>(null);
-  const [percent, setPercent] = useState('12');
+  const [percent, setPercent] = useState('10');
   const [windowMinutes, setWindowMinutes] = useState('30');
   const [freeDays, setFreeDays] = useState('2');
   const [lateRefund, setLateRefund] = useState('50');
