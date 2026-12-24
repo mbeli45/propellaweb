@@ -21,6 +21,7 @@ import {
   fetchStayTerms,
   guestCancellation,
   nightsBetween,
+  stayDb,
   stayErrorMessage,
   todayISO,
 } from '@/lib/stays'
@@ -60,6 +61,18 @@ export default function MyStays() {
   useEffect(() => {
     load()
   }, [load])
+  // A payment can be confirmed in the background (payments-reconcile, the
+  // webhook) after the payment dialog has given up: refresh when it lands.
+  useEffect(() => {
+    if (!user?.id) return
+    const channel = stayDb
+      .channel(`my_stays_${user.id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'stay_bookings', filter: `guest_id=eq.${user.id}` }, () => load())
+      .subscribe()
+    return () => {
+      stayDb.removeChannel(channel)
+    }
+  }, [user?.id, load])
   useEffect(() => {
     fetchStayTerms().then(setTerms)
   }, [])
