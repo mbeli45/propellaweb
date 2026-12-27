@@ -646,6 +646,9 @@
   "reservations": {
     "title": "Réservations",
     "myReservations": "Mes réservations",
+    "bookingsTitle": "Mes réservations",
+    "tabVisits": "Visites",
+    "tabStays": "Séjours",
     "reservationDetails": "Détails de la réservation",
     "reservationDate": "Date de réservation",
     "visitTime": "Heure de visite",

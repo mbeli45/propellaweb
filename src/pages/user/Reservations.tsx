@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/I18nContext'
 import { useDialog } from '@/contexts/DialogContext'
@@ -9,6 +9,7 @@ import { useReservationDeals, dealNeedsAction } from '@/hooks/useReservationDeal
 import { useFapshiPayment } from '@/hooks/useFapshiPayment'
 import { useBadgeCounts } from '@/hooks/useBadgeCounts'
 import {
+  BedDouble,
   CalendarCheck,
   CalendarClock,
   CheckCircle2,
@@ -38,6 +39,7 @@ import {
   ReservationToolbar,
   ReservationsHeader,
   ReservationsPage,
+  SegmentedControl,
   formatFcfa,
   formatVisitSlot,
   groupReservations,
@@ -46,6 +48,7 @@ import {
   sectionOf,
   visitDay,
 } from '@/components/reservations/ReservationUI'
+import { MyStaysList } from '@/components/stays/MyStaysList'
 import VisitDateSheet, { type VisitChoice } from '@/components/VisitDateSheet'
 import { VISIT_SLOTS, choiceFromReservation } from '@/lib/visitSlots'
 import { confirmVisitTime, proposeVisitTime, visitTimeState } from '@/lib/visitTime'
@@ -58,6 +61,12 @@ export default function UserReservations() {
   const { confirm, alert } = useDialog()
   const navigate = useNavigate()
   const locale = currentLanguage === 'fr' ? 'fr-FR' : 'en-US'
+  // Site visits and stays share this page; ?tab=stays opens the Stays side.
+  const [params, setParams] = useSearchParams()
+  const tab: 'visits' | 'stays' = params.get('tab') === 'stays' ? 'stays' : 'visits'
+  const setTab = (next: 'visits' | 'stays') =>
+    setParams((p) => { if (next === 'stays') p.set('tab', 'stays'); else p.delete('tab'); return p }, { replace: true })
+  const [stayCount, setStayCount] = useState(0)
 
   const {
     reservations,
@@ -447,20 +456,37 @@ export default function UserReservations() {
   const showSkeleton = loading && reservations.length === 0
 
   return (
-    <ReservationsPage label={t('reservations.myReservations')}>
+    <ReservationsPage label={t('reservations.bookingsTitle')}>
       <ReservationsHeader
-        title={t('reservations.myReservations')}
+        title={t('reservations.bookingsTitle')}
         onBack={(window.history.state?.idx ?? 0) > 0 ? () => navigate(-1) : undefined}
         backLabel={t('common.back')}
-        count={reservations.length}
-        subtitle={t('reservations.pageSubtitle')}
-        action={{
+        count={tab === 'stays' ? stayCount : reservations.length}
+        subtitle={tab === 'stays' ? t('stays.my.subtitle') : t('reservations.pageSubtitle')}
+        action={tab === 'stays' ? undefined : {
           label: t('reservations.dealsButton'),
           icon: Handshake,
           badge: reservationDeals.needsActionCount,
           onClick: () => openDeal(),
         }}
       />
+
+      <div style={{ marginTop: 12 }}>
+        <SegmentedControl
+          label={t('reservations.bookingsTitle')}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'visits', label: t('reservations.tabVisits'), icon: CalendarCheck },
+            { value: 'stays', label: t('reservations.tabStays'), icon: BedDouble },
+          ]}
+        />
+      </div>
+
+      {tab === 'stays' ? (
+        <MyStaysList onCount={setStayCount} />
+      ) : (
+      <>
 
       {reservations.length > 0 && (
         <ReservationToolbar
@@ -533,6 +559,8 @@ export default function UserReservations() {
             </ReservationSectionView>
           )}
         </>
+      )}
+      </>
       )}
 
       <ReviewModal

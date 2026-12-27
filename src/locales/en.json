@@ -651,6 +651,9 @@
   "reservations": {
     "title": "Site Visits",
     "myReservations": "My Site Visits",
+    "bookingsTitle": "My bookings",
+    "tabVisits": "Site visits",
+    "tabStays": "Stays",
     "reservationDetails": "Site Visit Details",
     "reservationDate": "Site Visit Date",
     "visitTime": "Visit Time",
